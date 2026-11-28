@@ -3,13 +3,15 @@
 사용: NODE_PATH=/opt/node22/lib/node_modules python3 build.py"""
 import html, os, re, subprocess, tempfile
 from pypdf import PdfReader, PdfWriter
-import art
+import art, art2, sections2
+_icon = art.icon_card
+art.icon_card = lambda k: art2.icon(k) if k in ('tk', 'wb') else _icon(k)
 
 H = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(H))
 OUTDIR = os.path.dirname(H)
-TITLE = '부산외고 1학년 기말고사 대비 문학 작품 최종 요약 자료'
-HEAD = '부산외고 1학년 기말고사 대비 · 문학 작품 최종 요약'
+TITLE = '부산외고 1학년 기말고사 대비 문학·중세 국어 최종 요약 자료'
+HEAD = '부산외고 1학년 기말고사 대비 · 문학·중세 국어 최종 요약'
 e = lambda s: html.escape(s, quote=False)
 
 
@@ -51,6 +53,12 @@ def boxed(title, body, cls='bogi'):
 
 def fig(svg, cap=''):
     return f'<figure>{svg}{f"<figcaption>{rich(cap)}</figcaption>" if cap else ""}</figure>'
+
+
+def gtable(head, rows):
+    th = ''.join(f'<th>{rich(x)}</th>' for x in head)
+    tb = ''.join('<tr>' + ''.join(f'<td>{rich(c)}</td>' for c in r) + '</tr>' for r in rows)
+    return f'<table class="gt"><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table>'
 
 
 def stages(rows):
@@ -157,11 +165,11 @@ CH = [
     ]),
     boxed('작품 <보기> 핵심 — 황릉묘 모티프', '<p>서사적 모티프란 전체 이야기를 구성하는 작은 이야기 단위이다. 이 작품에서는 황릉묘의 주인이자 정절의 표상인 아황 부인과 여영 부인이 등장하는 ==황릉묘 모티프==가 사용되었다. 이는 천상계와 인간 세상, 꿈과 현실의 대응을 형성하면서 공간적 상상력을 풍요롭게 하는 동시에 주인공의 또 다른 정체성을 드러낸다.</p>'
           '<p>서사적 모티프는 작품을 읽는 독자에게 서사 이해의 실마리를 제공함으로써 작품의 전개 방향을 예측하게 한다. 황릉묘 모티프에서 ‘머지않아 장경성을 다시 만나 부귀영화를 누릴 것’이라는 두 부인의 말을 감안하여, 독자는 이어지는 내용에서 ‘내가 죽을 꿈이로다’라는 춘향의 말보다는 ==이 도령이 과거에 급제하는 상황==에 주목하며 두 인물의 재회를 예상할 것이다.</p>'),
-    h2('그림으로 보는 구성 — 현실·꿈·현실, 그리고 교차'),
+    h2('한눈에 보는 구성 — 현실·꿈·현실, 그리고 교차'),
     fig(art.ch_dream()),
     h2('그림으로 보는 꿈속 여정'),
     fig(art.ch_map(), '『손에 든 봉황 부채 한 번 부치고 두 번 부치니』 → 비현실적인 방법으로 순식간에 공간을 이동함 = 꿈속 공간의 초월적 성격'),
-    h2('그림으로 보는 전생과 현생'),
+    h2('한눈에 보는 전생과 현생'),
     fig(art.ch_past()),
     h2('구성 단계'),
     stages([
@@ -301,7 +309,7 @@ MB = [
         ('특징', '당대 현실에 대한 비판의식을 드러냄 / 풍자의 대상이 되는 인물의 행적을 사실적으로 서술함'),
         ('앞부분 줄거리', '짚신 장수의 아들 방삼복은 길거리에서 신기료장수를 하며 살다가, ==광복 직후의 혼란기==에 기회를 엿보다 미군 장교 S 소위의 통역이 되어 권세를 누리게 된다. 한편 친일파 백 주사는 광복 후 군중들의 습격으로 재산을 모두 잃고 도망쳤다가 어느 날 우연히 방삼복을 만난다.'),
     ]),
-    h2('그림으로 보는 권력의 위계와 이중적 태도'),
+    h2('한눈에 보는 권력의 위계와 이중적 태도'),
     fig(art.mb_power()),
     h2('등장인물'),
     table([
@@ -309,7 +317,7 @@ MB = [
         ('백 주사', '친일 행위를 반성할 줄 모르고 빼앗긴 재산을 되찾는 것에만 급급함 / 과거에 얕잡아 보던 방삼복이 권력을 얻자 방삼복에게 굽신거리며 청탁함 → ==역사의식이 부족하고 탐욕스러움=='),
     ], 'ov sm'),
     h2('그림으로 보는 웃음 유발 장면'),
-    fig(art.mb_scene(), '양칫물이 쏟아지는 모습을 ==백절 폭포에 빗대어 과장==하고, S 소위에게 잘못을 비는 방삼복의 모습을 우스꽝스럽게 표현 → 방삼복의 허위가 폭로되어 통쾌함을 줌'),
+    fig(art2.mb_comic(), '양칫물이 쏟아지는 모습을 ==백절 폭포에 빗대어 과장==하고, S 소위에게 잘못을 비는 방삼복의 모습을 우스꽝스럽게 표현 → 방삼복의 허위가 폭로되어 통쾌함을 줌'),
     h2('핵심 구절 분석'),
     quotes([
         ('“자네가, 저, 저, 방, 방…….”', '출세하여 나타난 미스터 방에 대한 백 주사의 놀라움'),
@@ -326,6 +334,10 @@ MB = [
 ]
 
 
+TK, WB, MID = sections2.make(dict(work_head=work_head, h2=h2, table=table, boxed=boxed, fig=fig, stages=stages, chars=chars,
+                                    quotes=quotes, flow=flow, keypoints=keypoints, gtable=gtable))
+
+
 # ---------- 앞쪽: 한눈에 보기 ----------
 def overview(toc):
     cards = [
@@ -333,6 +345,8 @@ def overview(toc):
         ('ch', '02', '춘향전', '작자 미상', '판소리계 소설', '신분적 제약을 극복한 사랑과 정절', '옥중의 꿈(황릉묘) + 이 도령의 급제 교차'),
         ('hb', '03', '흥보전', '작자 미상', '판소리계 소설 · 국문 소설', '형제간의 우애와 권선징악 / 빈부 간의 갈등', '매품팔이 · 가난 자랑 → 해학과 풍자'),
         ('mb', '04', '미스터 방', '채만식', '단편 · 세태 · 풍자 소설', '권력을 좇아 자신의 이익만 추구하는 세태와 인간상 비판', '양칫물 → 백절 폭포, 위에는 굽신 아래에는 허세'),
+        ('tk', '05', '탄궁가', '정훈', '가사', '궁핍한 삶에 대한 한탄과 가난을 분수로 받아들이는 안분지족의 태도', '생활 속 가난의 사실적 묘사 → 가난 귀신과의 대화 → 체념적 수용'),
+        ('wb', '06', '흰 바람벽이 있어', '백석', '현대시', '가난하고 외로운 삶에 대한 성찰과 이를 고결한 운명으로 받아들이는 자세', '흰 바람벽 = 스크린 → 그리운 사람들 → 운명론적 자기 긍정'),
     ]
     c = ''
     for kind, no, t, a, g, th, pt in cards:
@@ -342,8 +356,10 @@ def overview(toc):
     pansori = boxed('판소리계 소설이란?', '<p><b>개념</b>: 판소리의 대본인 판소리 사설이 소설로 정착된 작품 (「춘향전」, 「흥보전」)</p>'
                     '<ul><li>조선 후기의 ==서민 의식==을 폭넓게 담아냄</li><li>판소리의 영향으로 ==운율감==이 느껴지는 표현이 많이 나타나며, 판소리 창자의 말투가 남아 ==서술자가 독자에게 말을 거는 듯한 표현==이 자주 나타남</li>'
                     '<li>다양한 계층에서 사용하는 ==언어가 뒤섞여== 나타남 (서민층의 일상어·속어 + 양반층의 한자어·한문투)</li></ul>', 'note')
-    return (f'<section class="ovp"><div class="kicker">CONTENTS</div><h1 class="big">한눈에 보는 네 작품</h1>'
-            f'<div class="ocs">{c}</div>{h2("먼저 알아 둘 개념")}{pansori}{fig(art.hs_concept())}</section>')
+    mid = (f'<div class="oc midc"><div class="ob"><div class="on">07 <b>중세 국어 문법 — 개념 정리</b><i>{toc.get("중세 국어 문법", "") and "p. " + str(toc.get("중세 국어 문법"))}</i></div>'
+           '<div class="ot">한글 창제 원리 · 음운(소실, 어두 자음군, 방점) · 표기(이어 적기) · 체언과 조사 · 의미 변동 · 의문문 · 높임법 · 시제 · 선어말 어미 ‘-오-’</div></div></div>')
+    return (f'<section class="ovp"><div class="kicker">CONTENTS</div><h1 class="big">한눈에 보는 여섯 작품 + 중세 국어</h1>'
+            f'<div class="ocs">{c}</div>{mid}{h2("먼저 알아 둘 개념")}{pansori}{fig(art.hs_concept())}</section>')
 
 
 def final_table():
@@ -352,15 +368,20 @@ def final_table():
         ('춘향전', '고전 소설, 판소리계 소설', '꿈(전기적 장치), 황릉묘 모티프, 4·4조 율문체와 산문체, 옥중 장면과 급제 장면의 교차', '신분적 제약을 극복한 사랑과 정절'),
         ('흥보전', '판소리계 소설, 국문 소설', '과장과 열거, 운율감, 서술자 개입, 다양한 계층의 언어, 해학과 풍자', '형제간의 우애와 권선징악 / 빈부 간의 갈등'),
         ('미스터 방', '단편 소설, 세태 소설, 풍자 소설', '전지적 작가 시점, 과장된 비유(백절 폭포), 상황의 반전, 인물 행적의 사실적 서술', '권력을 좇아 자신의 이익만 추구하는 세태와 인간상 비판'),
+        ('탄궁가', '가사', '유사한 통사 구조의 반복, 고사 인용, 설의법, 생활 속 궁핍의 사실적 묘사, 가난의 의인화와 대화 형식', '궁핍한 삶에 대한 한탄과 가난을 분수로 받아들이는 안분지족의 태도'),
+        ('흰 바람벽이 있어', '현대시, 자유시', '흰 바람벽을 스크린처럼 쓰는 구성, ‘그런데’를 통한 시상 전환, 반복과 열거, 공감각적 심상', '가난하고 외로운 삶에 대한 성찰과 이를 고결한 운명으로 받아들이는 자세'),
     ]
     b = ''.join(f'<tr><th>「{e(a)}」</th><td>{e(g)}</td><td>{e(p)}</td><td><b>{e(th)}</b></td></tr>' for a, g, p, th in rows)
-    return (f'<section class="pg"><div class="kicker">FINAL CHECK</div><h1 class="big">네 작품 최종 점검</h1>'
+    return (f'<section class="pg"><div class="kicker">FINAL CHECK</div><h1 class="big">여섯 작품 최종 점검</h1>'
             f'<table class="cmp"><thead><tr><th>작품</th><th>갈래</th><th>핵심 장치·표현</th><th>주제</th></tr></thead><tbody>{b}</tbody></table>'
             + boxed('시험 직전 체크', '<ul>'
                     '<li>「토공전」: 판결은 ==지위가 아니라 진술의 우위==로 결정 / ‘하늘이 망해놓은 화’는 용왕의 실패(옥황과의 새 갈등 예고 ✕)</li>'
                     '<li>「춘향전」: 도련님의 약속을 말한 사람은 ==향단== / 춘향은 꿈을 ==비관적으로== 해석(‘내가 죽을 꿈이로다’) / 태평과 = 상황 반전 예고</li>'
                     '<li>「흥보전」: 흥보 아내는 매를 맞지 않고 돌아온 남편을 보고 ==기뻐함== / 가난 자랑 = 역설적 상황 / ‘이놈 아주 거기서 계정을 먹더니라’ = 서술자 개입</li>'
                     '<li>「미스터 방」: 백 주사가 불쾌함을 참은 이유 = ==재산을 되찾기 위해== / 미군 앞에서 굽신 = 이중적 모습 / 어퍼컷 = 권세 상실 암시</li>'
+                    '<li>「탄궁가」: ‘온가지로 협박’하는 주체는 ==가난 귀신== / [C] 종의 반응 = 종들 사이 갈등 ✕ / ‘네 말도 다 옳도다’ = 인식의 전환 → 체념적 수용</li>'
+                    '<li>「흰 바람벽이 있어」: ‘높고’ = 자기 긍정 / [B]·[C]는 그리움(소외된 사람들에 대한 연민 ✕) / ‘오늘 저녁’ = 내적 성찰의 시간</li>'
+                    '<li>두 작품 모두 ‘하늘’이 운명을 정함 — 흰 바람벽은 ==동질감에서 위안==(긍정적 수용), 탄궁가는 ==비교에서 절망==(체념적 수용)</li>'
                     '</ul>', 'keyb')
             + '</section>')
 
@@ -407,6 +428,16 @@ table.ov.sm th{{width:25mm}}
 .kk{{flex:0 0 18mm;font-family:'NanumSquare';font-weight:800;color:#BDA895}}
 .two{{display:flex;gap:3mm}}
 .two>div{{flex:1;margin:2mm 0}}
+.two>table{{flex:1;margin:1.5mm 0 2.5mm}}
+table.gt{{margin:1.5mm 0 2.5mm}}
+table.gt th{{background:#29334A;color:#fff;font-family:'NanumSquare';font-weight:700;font-size:8.8pt;padding:1.3mm 2mm;border:.6pt solid #29334A}}
+table.gt td{{border:.6pt solid #E6DCCF;padding:1.2mm 2mm;font-size:9pt;line-height:1.5}}
+table.gt td:first-child{{background:#F6F2EC;font-weight:700;color:#29334A}}
+p.pt{{margin:1mm 0 2.5mm;font-size:9.2pt}}
+.mid{{font-family:'NanumBarunGothic YetHangul','NanumBarunGothic',sans-serif}}
+.mid table.gt td{{text-align:left}}
+.midc{{margin-bottom:2mm}}
+.midc .ot{{margin-top:1mm}}
 figure{{margin:1mm 0 2.5mm;break-inside:avoid}}
 figcaption{{font-size:8.8pt;color:#3e4a66;margin-top:1.2mm;padding-left:2mm;border-left:2pt solid #E6DCCF}}
 .stages{{border:1pt solid #29334A;border-radius:2.5mm;overflow:hidden;break-inside:avoid}}
@@ -475,8 +506,10 @@ def render(html_text, out, tmp, head=''):
 
 def doc(toc):
     secs = [overview(toc)]
-    for part in (TG, CH, HB, MB):
+    for part in (TG, CH, HB, MB, TK, WB):
         secs.append('<section class="pg">' + ''.join(part) + '</section>')
+    secs.append('<section class="pg mid">' + ''.join(MID) + '</section>')
+    secs = [mk(s) for s in secs]
     secs.append(final_table())
     return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{"".join(secs)}</body></html>'
 
@@ -488,13 +521,15 @@ def main():
             render(doc(toc), f'{tmp}/b.pdf', tmp, HEAD)
             txt = [re.sub(r'[\s\x01]+', '', p.extract_text() or '') for p in PdfReader(f'{tmp}/b.pdf').pages]
             new = {}
-            for t in ('토공전', '춘향전', '흥보전', '미스터방'):
+            for t in ('토공전', '춘향전', '흥보전', '미스터방', '탄궁가', '흰바람벽이있어'):
                 key = f'「{t}」'
-                new[t.replace('미스터방', '미스터 방')] = next(i + 1 for i in range(1, len(txt)) if key in txt[i])
+                name = {'미스터방': '미스터 방', '흰바람벽이있어': '흰 바람벽이 있어'}.get(t, t)
+                new[name] = next(i + 1 for i in range(1, len(txt)) if key in txt[i])
+            new['중세 국어 문법'] = next(i + 1 for i in range(1, len(txt)) if '중세국어문법—개념정리' in txt[i])
             if new == toc: break
             toc = new
         render(COVER.format(img=os.path.join(ROOT, 'brand', 'cover_all_around_korean_navy.jpg'), l1='부산외고 1학년 기말고사 대비',
-                            l2='문학 작품 최종 요약 자료', tag='문학'), f'{tmp}/c.pdf', tmp)
+                            l2='문학·중세 국어 최종 요약 자료', tag='국어'), f'{tmp}/c.pdf', tmp)
         w = PdfWriter()
         for f in (f'{tmp}/c.pdf', f'{tmp}/b.pdf'):
             for p in PdfReader(f).pages: w.add_page(p)
