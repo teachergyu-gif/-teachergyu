@@ -17,7 +17,7 @@ e = lambda s: html.escape(s, quote=False)
 
 def rich(s):
     """**굵게**, ==밑줄 강조==, 『인용』(명조) 표시"""
-    s = e(s)
+    s = e(s).replace('&amp;gt;', '&gt;')
     s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', s)
     s = re.sub(r'==(.+?)==', r'<span class="hl">\1</span>', s)
     s = re.sub(r'『(.+?)』', r'<span class="q">\1</span>', s)
@@ -357,7 +357,7 @@ def overview(toc):
                     '<ul><li>조선 후기의 ==서민 의식==을 폭넓게 담아냄</li><li>판소리의 영향으로 ==운율감==이 느껴지는 표현이 많이 나타나며, 판소리 창자의 말투가 남아 ==서술자가 독자에게 말을 거는 듯한 표현==이 자주 나타남</li>'
                     '<li>다양한 계층에서 사용하는 ==언어가 뒤섞여== 나타남 (서민층의 일상어·속어 + 양반층의 한자어·한문투)</li></ul>', 'note')
     mid = (f'<div class="oc midc"><div class="ob"><div class="on">07 <b>중세 국어 문법 — 개념 정리</b><i>{toc.get("중세 국어 문법", "") and "p. " + str(toc.get("중세 국어 문법"))}</i></div>'
-           '<div class="ot">한글 창제 원리 · 음운(소실, 어두 자음군, 방점) · 표기(이어 적기) · 체언과 조사 · 의미 변동 · 의문문 · 높임법 · 시제 · 선어말 어미 ‘-오-’</div></div></div>')
+           '<div class="ot">훈민정음 제자 원리 · 자음·모음 체계 · 표기법 · 어두 자음군 · 조사 · ㄱ 약화 · ㅎ 종성 체언 · 의문문 · 높임 · 명사형</div></div></div>')
     return (f'<section class="ovp"><div class="kicker">CONTENTS</div><h1 class="big">한눈에 보는 여섯 작품 + 중세 국어</h1>'
             f'<div class="ocs">{c}</div>{mid}{h2("먼저 알아 둘 개념")}{pansori}{fig(art.hs_concept())}</section>')
 
@@ -437,6 +437,7 @@ p.pt{{margin:1mm 0 2.5mm;font-size:9.2pt}}
 .mid{{font-family:'NanumBarunGothic YetHangul','NanumBarunGothic',sans-serif}}
 .mid table.gt td{{text-align:left}}
 .midc{{margin-bottom:2mm}}
+.keep{{break-inside:avoid}}
 .midc .ot{{margin-top:1mm}}
 figure{{margin:1mm 0 2.5mm;break-inside:avoid}}
 figcaption{{font-size:8.8pt;color:#3e4a66;margin-top:1.2mm;padding-left:2mm;border-left:2pt solid #E6DCCF}}
