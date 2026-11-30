@@ -1,6 +1,6 @@
 # 음운: 대성 2023 4월 35·36(최소 대립쌍·음운 배열 제약, 지문 묶음) → 2022 7월 37(음운 변동 탐구)
 S = DS.format('2023 4월')
-J = 'ㅣ<span style="color:red">Xˇ̌</span><span style="display:inline-block;transform:translateY(-.4em);color:blue">Yˇ</span>'   # 반모음 ‘ㅣ’(원본 표기: ㅣ 위에 ˇ)
+J = '<span style="white-space:nowrap">ㅣ<span style="display:inline-block;width:1em;margin-left:-1em;text-align:center;text-indent:0;position:relative;top:-.16em">ˇ</span></span>'   # 반모음 ‘ㅣ’(원본 표기: ㅣ 위에 ˇ)
 JT = '반모음 ㅣ'   # 해설(글자만)용
 SET2304 = {'count': 2, 'head': '다음 글을 읽고 물음에 답하시오.', 'lines': [
  '단어의 뜻을 변별해 주는 소리의 최소 단위인 음운은 분절 음운과 비분절 음운으로 구분된다. 분절 음운에는 자음, 모음, 반모음이 해당되며, 비분절 음운에는 소리의 길이 등이 해당된다.',
