@@ -15,7 +15,8 @@ except ImportError:
     KEEP_Q = set()
 
 CIRC = '①②③④⑤'
-HEAD = os.environ.get('HEAD', '청운고 2학년 기말고사 모의고사 2회')
+MODE = os.environ.get('MODE', '')   # q: 문제만, a: 정답 및 해설만, 빈칸: 합본
+HEAD = os.environ.get('HEAD', '청운고 2학년 국어 기말고사 대비 모의고사 1회')
 J_IMG = J + '/img/'
 
 
@@ -72,7 +73,11 @@ def passage(st, n):
         end = l.endswith('{/' + (group[0] if group else 'A') + '}')
         if end:
             l = l[:l.rindex('{/')]
-        cell = f'<div class="ln{"" if l.startswith('<span class="exl">') else " fi"}">{l}</div>'
+        KIND = {'$': ' dg', '@': ' po', '#': ' tag', '%': ' mid', '&': ' au', '*': ' note', '~': ' sp'}   # 시행·표지·가운데·지은이·각주·빈 줄
+        if l[:1] in KIND:
+            cell = f'<div class="ln{KIND[l[0]]}">{l[1:]}</div>'
+        else:
+            cell = f'<div class="ln{"" if l.startswith('<span class="exl">') else " fi"}">{l}</div>'
         if group:
             group[1].append(cell)
             if end:
@@ -81,7 +86,7 @@ def passage(st, n):
         else:
             out.append(cell)
     k = n + st.get('count', 2) - 1
-    return f'<div class="u set"><div class="sethd">【{n}～{k}】 다음 글을 읽고 물음에 답하시오.</div><div class="box">{"".join(out)}</div></div>'
+    return f'<div class="u set"><div class="sethd">【{n}～{k}】 {st.get("head", "다음 글을 읽고 물음에 답하시오.")}</div><div class="box">{"".join(out)}</div></div>'
 
 
 def question(n, q):
@@ -89,14 +94,14 @@ def question(n, q):
     src = ''   # 출처 띠는 넣지 않음(사용자 지정)
     stem = re.sub(r'\s*\[\d+점\]', '', re.sub(r'^\s+', '', q['stem']))   # 배점 표시 없음(사용자 지정)
     bl = ''.join(block_html(b) for b in q['blocks'])
-    return (f'<div class="u q" data-key="{n}">{src}<div class="qh"><span class="n">{n}.</span><span class="s">{fix_img(stem)}</span></div>'
+    return (f'<div class="u q" data-key="{n}">{src}<div class="qh"><span class="n">{n}{"" if str(n).startswith("[") else "."}</span><span class="s">{fix_img(stem)}</span></div>'
             f'{bl}{choices_html(q)}</div>')
 
 
 def explanation(n, e):
     a = e['answer']
     short = len(a) < 12
-    out = [f'<div class="eh"><span>{n}. {esc(a) if short else ""}</span></div>']
+    out = [f'<div class="eh"><span>{n}{"" if str(n).startswith("[") else "."} {esc(a) if short else ""}</span></div>']
     if not short:
         out.append(f'<div class="ep"><b>[모범 답안]</b> {esc(a)}</div>')
     ITEM = r'[ㄱ-ㅎ]\s?[:.]\s'
@@ -186,11 +191,18 @@ def main(data_json, out_html):
         elif Q_BREAK.get(q['no']) == 'page': body.append('<div class="u brk"></div>')
         if q.get('set'):
             body.append(passage(q['set'], q['no']))
-        body.append(question(q['no'], q))
+        if MODE != 'a':
+            body.append(question(q.get('label') or q['no'], q))
+        elif q.get('set'):
+            body.pop()
         if q['no'] in exs:
-            done.append((q['no'], {'choices': q['choices'] or ['x'] * 5}, exs[q['no']]))
+            done.append((q.get('label') or q['no'], {'choices': q['choices']}, exs[q['no']]))
+    if MODE == 'q':
+        done = []   # 문제 파일: 해설 없음
+    if MODE == 'a':
+        body = []   # 해설 파일: 문제 없음(1쪽 머리가 '정답 및 해설')
     if done:
-        body += ['<div class="u brk"></div>', '<div class="u extitle"><span>정답 및 해설</span></div>'] + [quick(done[i:i + 100]).replace('<div class="qat">빠른 정답</div>', '' if i else '<div class="qat">빠른 정답</div>') for i in range(0, len(done), 100)]
+        body += ([] if MODE == 'a' else ['<div class="u brk"></div>', '<div class="u extitle"><span>정답 및 해설</span></div>']) + [quick([d for d in done if d[1]['choices']][i:i + 100]).replace('<div class="qat">빠른 정답</div>', '' if i else '<div class="qat">빠른 정답</div>') for i in range(0, len(done), 100)]
         def post(h):
             h = re.sub(r'「([12])」', r'<span class="bnum">\1</span>', h)
             h = re.sub(r'\^(\d)', r'<sup>\1</sup>', h)                       # 어깨번호
@@ -199,6 +211,8 @@ def main(data_json, out_html):
         body += [post(explanation(k, e)) for k, q, e in done]
     # 원문자(㉠ ⓐ 등)는 글자 폭이 넓어 뒤 조사와 띄어 보이므로 오른쪽 여백을 줄여 붙여 보이게
     # (양쪽 맞춤 때 원문자 뒤가 벌어지지 않게 기호와 뒤 조사를 한 덩어리로)
+    body = [re.sub(r'‘-\([^)<]*\)ㅁ’', lambda m: '<span class="nb">' + m.group(0) + '</span>', b) for b in body]   # ‘-(으)ㅁ’이 줄 끝에서 갈라지지 않게
+    body = [re.sub(r'([㉠-㉭㉮-㉻ⓐ-ⓩ])\s*~\s*([㉠-㉭㉮-㉻ⓐ-ⓩ])', r'<span class="nb">\1~\2</span>', b) for b in body]   # ‘㉠~㉢’ 붙여 쓰고 한 덩어리로
     body = [re.sub(r'([㉠-㉭㉮-㉻ⓐ-ⓩⒶ-Ⓩ])([가-힣]{1,3}(?=[\s.,’”)<]))', r'<span class="sym">\1\2</span>', b) for b in body]
     YH = re.compile(r'[\uAC00-\uD7A3\u1100-\u11FF]*[\u1100-\u11FF][\uAC00-\uD7A3\u1100-\u11FF]*')
     body = [YH.sub(lambda m: '<span class="yh">' + m.group(0) + '</span>', b) for b in body]   # 옛한글 낱말은 옛한글 글꼴로
@@ -207,7 +221,7 @@ def main(data_json, out_html):
     js = open(f'{D}/paginate.js').read()
     doc = f'''<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body>
 <div id="src">{"".join(body)}</div>
-<script>window.P0={int(os.environ.get("START_PAGE", "1")) - 1};window.HEAD="{HEAD}";window.SUB="";window.LOGO="file://{J}/logo2.jpg";</script>
+<script>window.P0={int(os.environ.get("START_PAGE", "1")) - 1};window.HEAD="{HEAD}";window.BIG="{'정답 및 해설' if MODE == 'a' else '국어 영역'}";window.SUB="";window.LOGO="file://{J}/logo2.jpg";</script>
 <script>{js}</script></body></html>'''
     open(out_html, 'w').write(doc)
     print('questions', len(d['questions']), 'explanations', len(done))
