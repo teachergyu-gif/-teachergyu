@@ -1,6 +1,6 @@
 # 음운: 대성 2023 4월 35·36(최소 대립쌍·음운 배열 제약, 지문 묶음) → 2022 7월 37(음운 변동 탐구)
 S = DS.format('2023 4월')
-J = '<span style="position:relative;display:inline-block;text-indent:0">ㅣ<span style="position:absolute;left:0;right:0;top:-.62em;text-align:center;font-size:.75em">ˇ</span></span>'   # 반모음 ‘ㅣ’(원본 표기: ㅣ 위에 ˇ)
+J = '<span style="white-space:nowrap;text-indent:0">ㅣ<span style="display:inline-block;width:1em;margin-left:-1em;text-align:center;transform:translate(-.06em,-.42em);font-size:1em"> ̌</span></span>'   # 반모음 ‘ㅣ’(원본 표기: ㅣ 위에 ˇ)
 JT = '반모음 ㅣ'   # 해설(글자만)용
 SET2304 = {'count': 2, 'head': '다음 글을 읽고 물음에 답하시오.', 'lines': [
  '단어의 뜻을 변별해 주는 소리의 최소 단위인 음운은 분절 음운과 비분절 음운으로 구분된다. 분절 음운에는 자음, 모음, 반모음이 해당되며, 비분절 음운에는 소리의 길이 등이 해당된다.',
@@ -24,8 +24,8 @@ EX.append(('④', f"④ ⓐ ‘물가[물까]’와 ‘물자[물짜]’는 각�
 _B = 'border:0.8px solid #111'
 _H = f'style="{_B};background:#eee;text-align:center"'
 _C = f'style="{_B};text-align:center"'
-_L = f'style="{_B};text-align:left"'
-TAB2304 = ('<table class="ht" style="width:calc(100% - 4mm);margin:1.5mm 0 1.5mm 4mm;font-size:9.6pt;white-space:nowrap">'
+_L = f'style="{_B};text-align:left;white-space:nowrap"'
+TAB2304 = ('<table class="ht" style="width:calc(100% - 4mm);margin:1.5mm 0 1.5mm 4mm;font-size:9.4pt">'
   f'<tr><td {_H}>배열의 유형</td><td {_H} colspan="2">배열 제약을 해소하는 방법</td></tr>'
   + ''.join(f'<tr><td {_C}>{a}</td><td {_L}>{b}</td><td {_C}>{c}</td></tr>' for a, b, c in [
       ('ㄹ과 ㄴ의 배열', '후행 음운이 유음으로 교체됨', '㉮'),
