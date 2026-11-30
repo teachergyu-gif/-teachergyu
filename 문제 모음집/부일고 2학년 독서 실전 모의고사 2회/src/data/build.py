@@ -40,7 +40,7 @@ ANS = {'type': 'html', 'html': ''}
 A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
-ORDER = ["q.py", "ext.py"]   # ext.py: 대성 비문학·작문 추가 세트
+ORDER = ["q.py", "ext.py", "lit.py"]   # ext.py: 대성 비문학·작문 추가 세트
 SWAP = {'11번': '①②', '13번': '①②'}   # 정답 쏠림 조정(② 5개 → 3개): 대성 문항 선지 자리 맞바꿈
 
 args = sys.argv[1:]

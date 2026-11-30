@@ -40,7 +40,7 @@ ANS = {'type': 'html', 'html': ''}
 A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
-ORDER = ["q.py", "ext.py"]   # ext.py: 대성 비문학·작문 추가 세트
+ORDER = ["q.py", "ext.py", "lit.py"]   # ext.py: 대성 비문학·작문 추가 세트
 SWAP = {}
 
 args = sys.argv[1:]
