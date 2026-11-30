@@ -41,7 +41,8 @@ A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
 ORDER = ['p.py', 'w.py', 'om.py', 's.py', 'd.py', 'm.py', 'hj.py', 'sv.py']   # 정식 순서: 음운→단어→문장→담화→중세→화작→서술형
-SWAP45 = set()   # 정답 쏠림 조정: ④·⑤ 선지 맞바꿀 문항 src
+SWAP = {DS.format('2023 11월') + '39번': '①④', DS.format('2022 5월') + '36번': '②⑤', DS.format('2023 9월') + '37번': '①⑤',
+        DS.format('2023 4월') + '화법과 작문 37번': '①④', DS.format('2023 4월') + '화법과 작문 43번': '②⑤'}   # 정답 쏠림 조정: {문항 src: 맞바꿀 두 선지}
 
 args = sys.argv[1:]
 out_dir = D
@@ -59,24 +60,23 @@ for f in (args or [os.path.join(D, 'parts', x) for x in ORDER]):
                 assert sorted(labs + [a]) == list(CIRC), (f, x['src'], labs)
 
 
-def _swap45(x, e):
+def _swap(x, e, ab):
+    """선지 두 개 자리 맞바꿈(정답 쏠림 조정): 선지·해설 번호 함께"""
     a, p = e
-    x['choices'][3], x['choices'][4] = x['choices'][4], x['choices'][3]
-    if x.get('ctab'):
-        rows = re.findall(r'<tr>.*?</tr>', x['ctab'])
-        r4, r5 = rows[4], rows[5]
-        x['ctab'] = x['ctab'].replace(r4, '\0').replace(r5, r4.replace('<td>④</td>', '<td>⑤</td>')).replace('\0', r5.replace('<td>⑤</td>', '<td>④</td>'))
-    sw = {'④': '⑤', '⑤': '④'}
+    i, j = CIRC.index(ab[0]), CIRC.index(ab[1])
+    assert not x.get('ctab'), x['src']
+    x['choices'][i], x['choices'][j] = x['choices'][j], x['choices'][i]
+    sw = {ab[0]: ab[1], ab[1]: ab[0]}
     a = sw.get(a, a)
     lines = [(sw[l[0]] + l[1:]) if l[:1] in sw else l for l in p.split('\n')]
     k = lines.index('[오답풀이]')
-    wrong = sorted(lines[k + 1:], key=lambda l: '①②③④⑤'.find(l[0]) if l[:1] in '①②③④⑤' else 9)
+    wrong = sorted(lines[k + 1:], key=lambda l: CIRC.find(l[0]) if l[:1] in CIRC else 9)
     return a, '\n'.join(lines[:k + 1] + wrong)
 
 
 for i, x in enumerate(QS):
-    if x['src'] in SWAP45:
-        EX[i] = _swap45(x, EX[i])
+    if x['src'] in SWAP:
+        EX[i] = _swap(x, EX[i], SWAP[x['src']])
 # 지문 묶음: 묶음 첫 문항에 set={'count': n, ...}
 sid, left = None, 0
 for x in QS:

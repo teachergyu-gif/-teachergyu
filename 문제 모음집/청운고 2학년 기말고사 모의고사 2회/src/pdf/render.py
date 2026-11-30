@@ -191,6 +191,7 @@ def main(data_json, out_html):
         elif Q_BREAK.get(q['no']) == 'page': body.append('<div class="u brk"></div>')
         if q.get('set'):
             body.append(passage(q['set'], q['no']))
+        if Q_BREAK.get(q['no']) == 'colq' and MODE != 'a': body.append('<div class="u colbrk"></div>')   # 지문 뒤, 문항 앞에서 단 넘김
         if MODE != 'a':
             body.append(question(q.get('label') or q['no'], q))
         elif q.get('set'):
