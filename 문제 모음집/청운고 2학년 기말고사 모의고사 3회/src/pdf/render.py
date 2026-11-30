@@ -66,7 +66,7 @@ def choices_html(q):
 def passage(st, n):
     """지문 묶음: {A}…{/A}는 [A] 괄호 묶음, 줄 앞 <span class="exl">은 들여쓰지 않는 예시 줄"""
     out, group = [], None
-    for l in st['lines']:
+    for l in map(fix_img, st["lines"]):
         m = re.match(r'^\{(\w+)\}', l)
         if m:
             group = [m.group(1), []]; l = l[m.end():]

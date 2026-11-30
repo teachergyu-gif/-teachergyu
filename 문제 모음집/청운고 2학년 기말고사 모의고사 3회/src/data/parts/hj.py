@@ -1,8 +1,5 @@
 # 대성 2022 5월 고3 모의수능 화법과 작문 35~37(강연), 43~45(보고하는 글)
 S = DS.format('2022 5월')
-import base64 as _b64
-# 지문 묶음 줄은 render.py에서 IMG/ 경로 치환을 거치지 않으므로 그래프는 data URI로 넣는다(원본 그림: img/d2205_43.png).
-_G = _b64.b64encode(open(os.path.join(D, '..', 'img', 'd2205_43.png'), 'rb').read()).decode()
 _SANS = 'font-family:\'Noto Sans CJK KR\',sans-serif;font-weight:700'
 
 # ───────── 35~37 강연 ─────────
@@ -44,7 +41,7 @@ SETH2 = {'count': 3, 'head': '다음은 학생이 작성한 조사 보고서의 
  '~', '<span class="exl">Ⅱ. 본론</span>',
  '1. 폐의약품 처리 실태',
  '아래의 그래프는 우리 학교 학생 300명이 ‘의약품 구입 후, 유효 기간 내에 복용하지 못한 약은 어떻게 처리하는가?’에 대해 응답한 설문 조사 결과이다.',
- f'<span class="exl"></span><img class="qimg" style="width:96mm;margin:2mm auto 3mm" src="data:image/png;base64,{_G}">',
+  '<span class="exl"></span><img class="qimg" style="width:96mm;margin:2mm auto 3mm" src="IMG/d2205_43.png">',
  '2. 문제점 분석 및 해결 방안',
  '폐의약품 처리 실태를 통해 문제점을 확인할 수 있었다. 학생들의 대다수가 폐의약품을 종량제 봉투에 넣어 처리하고 있었고, 폐의약품 수거함을 이용하는 학생의 비율은 15%에 불과했다. 이렇게 폐의약품을 전용 수거함이 아닌 종량제 봉투에 넣어 일반 폐기물과 함께 처리할 경우 토양 오염을 유발할 수 있다. 또한 하수도에 버릴 경우, 하수 처리 과정에서 다양한 의약품의 성분이 완전히 제거되기 어려워 수질 오염을 일으킬 수 있다.',
  '폐의약품 수거함을 이용하지 않는 원인은 폐의약품 수거함의 설치 장소가 한정되어 접근성이 낮은 것, 폐의약품 수거함에 대한 인지도가 부족하여 이용이 저조한 것 등으로 분석되었다.',

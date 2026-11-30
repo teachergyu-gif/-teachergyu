@@ -3,8 +3,9 @@
 
 def BR(lab, a, b):
     """<보기> 안: 기호 + 두 문장 괄호 묶음"""
-    return (f'<div style="display:flex;align-items:center;margin:.6mm 0"><span style="width:1.6em;flex:none">{lab}</span>'
-            f'<span style="flex:1;border:1px solid #111;border-right:none;padding:0 0 0 2.4mm;line-height:1.6">{a}<br>{b}</span></div>')
+    return (f'<div style="display:flex;align-items:stretch;margin:.8mm 0"><span style="width:1.6em;flex:none;align-self:center">{lab}</span>'
+            f'<span style="flex:none;width:1.6mm;border:1px solid #111;border-right:none;margin:.45em 1.6mm .45em 0"></span>'
+            f'<span style="flex:1;line-height:1.6">{a}<br>{b}</span></div>')
 
 
 # ───────── 대성 2022 4월 35·36: 본용언과 보조 용언 ─────────
