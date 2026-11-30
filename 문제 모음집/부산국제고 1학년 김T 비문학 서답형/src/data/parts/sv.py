@@ -10,8 +10,8 @@ def sq(stem, c1, c3, head=None, c5=None):
     cs = [c1, STD[0], c3, STD[2], c5 or STD[3]]
     kw = {'label': f'[서답형 {N[0]}]'}
     if head:
-        kw['set'] = {'count': 5, 'head': head, 'lines': []}
-    QS.append(q(f'서답형 {N[0]}', stem, [bogi(''.join(ln(f'({i}) {c}') for i, c in enumerate(cs, 1)), '<조건>')], [], **kw))
+        kw['sect'] = head
+    QS.append(q(f'서답형 {N[0]}', stem, [bogi(''.join(ln(f'({i}) {c}') for i, c in enumerate(cs, 1)), '<조건>'), {'type': 'html', 'html': '<div class="ansbox wide">' + '<div class="al"></div>' * 23 + '</div>'}], [], **kw))
 
 
 def ex(ans, crit, note):

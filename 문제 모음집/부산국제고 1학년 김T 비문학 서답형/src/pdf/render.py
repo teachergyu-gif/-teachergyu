@@ -96,6 +96,8 @@ def question(n, q):
     src = ''   # 출처 띠는 넣지 않음(사용자 지정)
     stem = re.sub(r'\s*\[\d+점\]', '', re.sub(r'^\s+', '', q['stem']))   # 배점 표시 없음(사용자 지정)
     bl = ''.join(block_html(b) for b in q['blocks'])
+    if q.get('sect'):   # 지문 안내 머리(문항과 한 덩어리로)
+        src = f'<div class="sethd sect">{q["sect"]}</div>' + src
     return (f'<div class="u q" data-key="{n}">{src}<div class="qh"><span class="n">{n}{"" if str(n).startswith("[") else "."}</span><span class="s">{fix_img(stem)}</span></div>'
             f'{bl}{choices_html(q)}</div>')
 
