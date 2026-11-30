@@ -126,3 +126,5 @@ table.ht.g2 td{border:none;padding:.3mm 1mm}
 .box .ln.pr.cont{text-indent:0}
 .bogi.hb .ln:not(.hang):not(.hang2):not(.r):not(.c){padding-left:0!important;text-indent:0!important;text-align:justify}   /* <보기> 문단: 내어쓰기 없음 */
 .inbox .ln:has(.qmk){display:flow-root}
+.box .ln .sn{float:right;margin-left:2mm;text-indent:0}
+.box .ln:has(.sn){display:flow-root}

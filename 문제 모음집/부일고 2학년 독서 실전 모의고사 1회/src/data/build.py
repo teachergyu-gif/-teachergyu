@@ -40,8 +40,8 @@ ANS = {'type': 'html', 'html': ''}
 A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
-ORDER = ["q.py", "ext.py", "lit.py"]   # ext.py: 대성 비문학·작문 추가 세트
-SWAP = {}
+ORDER = ["q.py", "ext.py", "lit.py", "lit2.py"]   # ext.py: 대성 비문학·작문 추가 세트
+SWAP = {'19번': '①②'}   # 정답 쏠림 조정(② 6개 → 5개)
 
 args = sys.argv[1:]
 out_dir = D
