@@ -397,6 +397,25 @@
    ],
    "label": "16",
    "no": 18
+  },
+  {
+   "part": "부일고 2학년 독서 실전 모의고사 2회",
+   "src": "서답형 3",
+   "stem": "16번 문항의 자료 중 (가-2)를 바탕으로 초고의 2문단을 점검하려고 한다. &lt;조건&gt;에 맞게 서술하시오. [총 6점]",
+   "blocks": [
+    {
+     "type": "bogi",
+     "title": "<조건>",
+     "html": "<div class=\"ln hang\">1. 2문단에서 (가-2)의 내용과 맞지 않아 고쳐야 할 문장을 찾아, 그 문장의 첫 어절과 끝 어절을 쓸 것.</div><div class=\"ln hang\">2. 고쳐야 하는 이유를 (가-2)에 제시된 두 대체당과 각각 관련지어 서술할 것.</div><div class=\"ln hang\">3. 그 문장을 (가-2)의 내용에 맞게 고쳐 쓰되, 완결된 문장으로 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+    }
+   ],
+   "choices": [],
+   "label": "[서답형 3]",
+   "no": 19
   }
  ]
 }

@@ -386,6 +386,25 @@
    ],
    "label": "16",
    "no": 18
+  },
+  {
+   "part": "부일고 2학년 독서 실전 모의고사 1회",
+   "src": "서답형 3",
+   "stem": "16번 문항의 &lt;보기&gt;에 제시된 자료를 활용하여 초고의 4문단을 보완하려고 한다. &lt;조건&gt;에 맞게 서술하시오. [총 6점]",
+   "blocks": [
+    {
+     "type": "bogi",
+     "title": "<조건>",
+     "html": "<div class=\"ln hang\">1. 4문단에 제시된 두 해결 방안인 ‘홍보 강화’와 ‘소비자 혜택 제공’에 대해, 각 방안을 뒷받침하는 근거 문장을 하나씩 쓸 것.</div><div class=\"ln hang\">2. ‘홍보 강화’의 근거는 (가)를, ‘소비자 혜택 제공’의 근거는 (나)를 활용하되, (나)를 활용할 때에는 (나)-1과 (나)-2의 구체적인 수치를 모두 포함할 것.</div><div class=\"ln hang\">3. 초고의 문체(‘-습니다’체)에 맞추어 완결된 문장으로 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+    }
+   ],
+   "choices": [],
+   "label": "[서답형 3]",
+   "no": 19
   }
  ]
 }
