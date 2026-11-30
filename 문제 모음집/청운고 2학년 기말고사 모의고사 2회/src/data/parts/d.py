@@ -1,6 +1,7 @@
 # 담화: 대성 2022 11월 39(지시 표현) → 2023 8월 39(담화)
 def DL(name, s, ind=1.5):
     """대화 한 줄: 이름 굵게, 둘째 줄부터 ind(em)만큼 들여 씀"""
+    s = re.sub(r'([㉠-㉧]) (<u>[^<]*</u>)', r'<span class="nb">\1 \2</span>', s)   # 기호와 밑줄 말을 한 줄에
     return f'<div class="ln" style="padding-left:{ind}em;text-indent:-{ind}em"><b>{name} :</b> {s}</div>'
 
 

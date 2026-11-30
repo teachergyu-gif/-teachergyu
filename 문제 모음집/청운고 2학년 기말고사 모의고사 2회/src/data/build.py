@@ -40,7 +40,7 @@ ANS = {'type': 'html', 'html': ''}
 A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
-ORDER = []   # 정식 순서: 조각 파일 이름
+ORDER = ['p.py', 'w.py', 'om.py', 's.py', 'd.py', 'm.py', 'hj.py', 'sv.py']   # 정식 순서: 음운→단어→문장→담화→중세→화작→서술형
 SWAP45 = set()   # 정답 쏠림 조정: ④·⑤ 선지 맞바꿀 문항 src
 
 args = sys.argv[1:]
