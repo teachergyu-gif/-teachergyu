@@ -131,3 +131,11 @@ table.ht.g2 td{border:none;padding:.3mm 1mm}
 .cols{bottom:34mm}   /* 쪽 번호 상자(아래 가운데)와 겹치지 않게 단 끝을 올림 */
 /* 줄거리 문단([앞부분의 줄거리] 등): 내어쓰기 없이 양쪽 정렬 */
 .box .ln:not(.au):not(.shp):not(.pr):not(.ind):not(.note):has(> .exl + b){padding-left:0;text-indent:0;text-align:justify}
+/* 문법 문항: 형태소 기호 줄·가운데 줄·표 */
+.bogi.hb .ln.c{text-align:center;padding-left:0;text-indent:0}
+.bogi.hb .symbox{border:1px solid #111;padding:1.4mm 2.4mm;margin:1.6mm 1mm .6mm;text-align:center;line-height:1.6}
+.bogi.hb .stk{display:inline-block;vertical-align:top;text-indent:0;text-align:center;line-height:1.5}
+.bogi.hb table.jr{border-collapse:collapse;margin:1.5mm auto .5mm;font-size:10pt;line-height:1.45}
+.bogi.hb table.jr td,.bogi.hb table.jr th{border:1px solid #111;padding:.8mm 3mm;text-align:center;font-weight:400}
+.bogi.hb table.jr th{background:#eee}
+.qh .s.sl{text-align:left!important;text-align-last:left!important;word-spacing:0!important}   /* 서답형 발문: 양쪽 맞춤 벌어짐 방지 */
