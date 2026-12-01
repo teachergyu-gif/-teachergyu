@@ -12,6 +12,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 이유를 네 가지 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -48,6 +52,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 교훈 세 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 교훈 세 가지 중 하나 없을 때마다 2점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -63,6 +71,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 비판점 네 가지를 서술하시오. (비판하는 항목의 번호를 밝힐 것)</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 비판점 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -78,6 +90,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 공통점 세 가지를 서술하시오. (각각 (나)와 (다)의 구체적인 내용을 들 것)</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 공통점 세 가지 중 하나 없을 때마다 2점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -93,6 +109,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 군중의 행동이 지닌 문제점 두 가지와, 마녀사냥이 초래할 결말 두 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -108,6 +128,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) ⓐ에 대한 비판점 두 가지, ⓑ에 대한 비판점 한 가지, ⓑ에서 타당한 점 한 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -142,6 +166,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 높아진 까닭 두 가지, 낮아진 까닭 두 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -157,6 +185,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 후유증 세 가지와, (나)에서 확인할 수 있는 매카시즘 시기의 사회 분위기 한 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -172,6 +204,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 원칙 세 가지를 서술하시오. (각각 (나)의 구체적인 내용과 연결할 것)</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 원칙 세 가지 중 하나 없을 때마다 2점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -187,6 +223,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 두 인물의 공통점 두 가지와, 각 인물의 행동이 초래한 결과를 한 가지씩 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -202,6 +242,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 비판점 네 가지를 서술하시오. ((1)~(4)에 대해 하나씩)</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 비판점 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -238,6 +282,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) (가)에서 제시한 조건과 (나)의 구체적인 상황을 연결하여 이유 세 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 세 가지 중 하나 없을 때마다 2점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -253,6 +301,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) 과정을 네 단계로 나누어 순서대로 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 단계 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 순서나 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -268,6 +320,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) (2)를 ⓐ에 적용한 내용, (2)를 ⓑ에 적용한 내용, (3)을 ⓐ에 적용한 내용, (3)을 ⓑ에 적용한 내용을 각각 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],
@@ -283,6 +339,10 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln\">(1) (가)의 관점에서의 비판 두 가지, ⓑ의 입장에서의 반론 두 가지를 서술하시오.</div><div class=\"ln\">(2) 완결된 문장으로 서술하지 않으면 1점 감점</div><div class=\"ln\">(3) 네 가지 중 하나 없을 때마다 1점씩 감점</div><div class=\"ln\">(4) 사실과 다른 내용이 포함되는 경우 1점씩 감점</div><div class=\"ln\">(5) 내용의 연결이 부적절할 때 1점씩 감점</div>"
+    },
+    {
+     "type": "html",
+     "html": "<div style=\"height:80mm\"></div>"
     }
    ],
    "choices": [],

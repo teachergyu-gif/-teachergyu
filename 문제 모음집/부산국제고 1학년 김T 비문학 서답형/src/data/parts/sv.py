@@ -15,7 +15,7 @@ def sq(stem, c1, c3, head=None, c5=None):
         name = head[1:head.index('】')]
         kw['set'] = {'count': 5, 'rng': f'서답형 {N[0]}～{N[0] + 4}', 'head': f'다음 글을 읽고 물음에 답하시오. ({name})',
                      'lines': [f'<span class="exl"></span><img src="IMG/{f}" style="width:100%;display:block">' for f in PSG[key]]}
-    QS.append(q(f'서답형 {N[0]}', stem, [bogi(''.join(ln(f'({i}) {c}') for i, c in enumerate(cs, 1)), '<조건>')], [], **kw))   # 답란 없음(사용자 지정)
+    QS.append(q(f'서답형 {N[0]}', stem, [bogi(''.join(ln(f'({i}) {c}') for i, c in enumerate(cs, 1)), '<조건>'), {'type': 'html', 'html': '<div style="height:80mm"></div>'}], [], **kw))   # 답 쓸 공간: 상자·줄 없이 빈 여백(사용자 지정)
 
 
 def ex(ans, crit, note):
