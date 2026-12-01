@@ -129,6 +129,12 @@ for i, x in enumerate(QS):
         sv = [y['label'][1:-1] for y in grp if y['label'].startswith('[')]
         r = (f'{ob[0]}～{ob[-1]}' if len(ob) > 1 else ob[0]) if ob else ''
         st['rng'] = ', '.join(p for p in [r] + sv if p)
+# 서답형 답란(사용자 지정: 쓸 공간 넉넉히): 두 문장 5줄, 세 문장 7줄, 그 밖 6줄
+for x in QS:
+    if not x['choices'] and not any(b.get('ansl') for b in x['blocks']):
+        _s = x['stem'] + json.dumps(x['blocks'], ensure_ascii=False)
+        _n = 7 if '세 문장' in _s else 5 if '두 문장' in _s else 6
+        x['blocks'] = x['blocks'] + [{'type': 'html', 'ansl': 1, 'html': '<div class="ansbox wide">' + '<div class="al"></div>' * _n + '</div>'}]
 # 지문 묶음: 묶음 첫 문항에 set={'count': n, ...}
 sid, left = None, 0
 for x in QS:

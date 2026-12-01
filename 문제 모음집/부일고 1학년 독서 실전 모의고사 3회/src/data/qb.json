@@ -102,6 +102,11 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln hang\">1. 윗글에서 장륙불이 사건 전개에 관여한 방식과, 이에 대해 옥영이 보인 반응을 쓸 것.</div><div class=\"ln hang\">2. 장륙불이라는 존재에 반영된 당대 사람들의 세계관(또는 소망)을 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "ansl": 1,
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
     }
    ],
    "choices": [],
@@ -212,6 +217,11 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln hang\">1. &lt;보기&gt;의 문장에 있는 안긴문장 두 개를 찾아 각각의 종류를 쓸 것.</div><div class=\"ln hang\">2. 두 안긴문장이 각각 어떤 말을 꾸미는 어떤 문장 성분으로 쓰였는지 쓰고, 두 안긴문장이 어떤 관계로 안겨 있는지 설명할 것.</div><div class=\"ln hang\">3. 두 안긴문장 중 관형절에 생략된 문장 성분이 있는지 판단하고, 그 근거를 쓸 것.</div><div class=\"ln hang\">4. 세 문장으로 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "ansl": 1,
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
     }
    ],
    "choices": [],
@@ -274,6 +284,11 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln hang\">1. ㉠, ㉡의 ‘지’가 각각 하나의 단어인지 단어의 일부인지 밝히고, 그 문법적 성격을 쓸 것.</div><div class=\"ln hang\">2. 1을 바탕으로 ㉠, ㉡의 ‘지’를 앞말과 띄어 쓰거나 붙여 쓰는 이유를 쓸 것.</div><div class=\"ln hang\">3. ㉢, ㉣의 ‘오늘’의 품사를 각각 쓰고, 그렇게 판단한 근거를 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "ansl": 1,
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
     }
    ],
    "choices": [],
@@ -441,6 +456,11 @@
      "type": "bogi",
      "title": "<조건>",
      "html": "<div class=\"ln hang\">1. ⓐ～ⓒ를 고정원가, 변동원가, 혼합원가로 각각 분류할 것.</div><div class=\"ln hang\">2. 생산량이 늘어날 때 ⓐ～ⓒ 각각의 ‘원가의 총액’과 ‘옷 한 벌당 원가’가 어떻게 변하는지 쓸 것.</div><div class=\"ln hang\">3. ⓐ～ⓒ를 한 문장씩, 세 문장으로 쓸 것.</div>"
+    },
+    {
+     "type": "html",
+     "ansl": 1,
+     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
     }
    ],
    "choices": [],
