@@ -145,6 +145,11 @@
     nextCol(); moved.forEach(m => w.appendChild(m)); col.appendChild(w);
   }
   function place(u) {
+    if (u.classList.contains('q') && col && u.dataset.split) {   // 손 배치(SPLIT_CH): 들어가는 데까지 이 단에, 나머지 선지는 다음 단으로
+      col.appendChild(u);
+      if (over()) splitQ(u);
+      return;
+    }
     if (u.classList.contains('q') && col) {
       col.appendChild(u);
       const tooTall = over() && u.offsetHeight > col.clientHeight - 10;
@@ -329,7 +334,7 @@
     }
     // 이 교재(사용자 지정): 왼쪽 단이 지문 + 문항이고 오른쪽 단에 자리가 넉넉하면 왼쪽 단 문항을 모두 오른쪽 단 위로(왼쪽에는 지문만)
     const lk = [...L.children].filter(k => !k.classList.contains('qtitle') && !k.classList.contains('exsp'));
-    if (lk.length >= 2 && lk[0].classList.contains('set') && lk.slice(1).every(k => k.classList.contains('q'))) {
+    if (false && lk.length >= 2 && lk[0].classList.contains('set') && lk.slice(1).every(k => k.classList.contains('q'))) {   // 부일고 모의고사: 쓰지 않음(지문 아래 문항은 그대로 둠)
       for (;;) {
         const q = L.lastElementChild;
         if (!q || !q.classList.contains('q')) break;
