@@ -1,5 +1,6 @@
 // 2단 시험지 자동 쪽 나눔: #src의 .u 단위를 차례로 단에 채운다.
-(function () {
+// 그림·글꼴을 다 불러온 뒤에 잰다(먼저 재면 그림 높이가 0으로 잡혀 단 끝을 넘침)
+window.addEventListener('load', () => document.fonts.ready.then(function () {
   const src = document.getElementById('src');
   const units = [...src.children];
   const pages = [];
@@ -177,6 +178,7 @@
         const left = col.clientHeight - used;
         if (u.dataset.here) { u.style.marginTop = (u.dataset.here === 'half' ? left / 2 - parseFloat(getComputedStyle(last).marginBottom) : (parseFloat(u.dataset.here) || 70)) + 'px'; u.dataset.mid = 1; }   // 손 배치: 앞 문항 바로 아래에서 시작(넘치면 다음 단으로 이어짐)
         else if (left >= col.clientHeight / 3 && u.offsetHeight + left / 2 <= left) { /* 이 교재: 지문이 남은 자리에 다 들어갈 때만, 쪼개지면 다음 단으로 */ u.style.marginTop = (left / 2 - parseFloat(getComputedStyle(last).marginBottom)) + 'px'; u.dataset.mid = 1; }
+        else if (left >= col.clientHeight / 2) { /* 부일고 모의고사: 단이 절반 이상 비면 그 자리에서 지문을 시작해 다음 단으로 이어 감 */ }
         else nextCol();
       }
       return placeSet(u);
@@ -377,4 +379,4 @@
   });
   window.PAGES = pages.length;
   document.body.dataset.done = '1';
-})();
+}));
