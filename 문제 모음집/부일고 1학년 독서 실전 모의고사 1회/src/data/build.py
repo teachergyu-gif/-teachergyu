@@ -41,7 +41,7 @@ A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
 ORDER = ["q.py"]
-SWAP = {}
+SWAP = {'9번': '④⑤', '11번': '①④'}   # 정답 쏠림 조정(숙향전 ④ 3개)
 
 args = sys.argv[1:]
 out_dir = D

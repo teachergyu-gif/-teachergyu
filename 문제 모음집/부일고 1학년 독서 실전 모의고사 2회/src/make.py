@@ -8,7 +8,7 @@ from pypdf import PdfReader, PdfWriter, Transformation
 
 H = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get('DATA', H + '/data/qb.json')
-TITLE = '부일고 1학년 독서 기말고사 대비 실전 모의고사 2회'
+TITLE = '부일고 1학년 기말고사 대비 실전 모의고사 2회'
 FOOT = TITLE
 
 PARTS = [('문제', '청운고 2학년 기말고사 모의고사 3회')]
