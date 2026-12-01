@@ -317,6 +317,15 @@ window.addEventListener('load', () => document.fonts.ready.then(function () {
   src.remove();
   // 문제 은행 기준: 오른쪽 단 아래가 많이 비면 왼쪽 단 끝 문항을 오른쪽 단 위로 옮겨 두 단 여백을 고르게
   // (오른쪽 단이 같은 지문의 문항으로 이어질 때만, 사용자가 단을 지정한 곳·해설 쪽은 제외, 왼쪽에 지문 + 문항 하나는 남김)
+  // 이 교재: 마지막 문제 쪽 오른쪽 단이 비면 왼쪽 단 끝 문항들을 오른쪽 단으로 나눠 두 단 높이를 맞춤
+  { const pg = pages[pages.length - 1], cs = pg.querySelectorAll('.col');
+    if (cs.length === 2 && !cs[1].firstElementChild && !cs[0].querySelector('.ex, .extitle')) {
+      const [L, R] = cs, h = c => { const l = c.lastElementChild; return l ? l.offsetTop + l.offsetHeight : 0; };
+      while (L.children.length > 1 && L.lastElementChild.classList.contains('q')) {
+        const q = L.lastElementChild; R.insertBefore(q, R.firstChild);
+        if (h(R) > h(L)) { L.appendChild(q); break; }
+      }
+    } }
   window.BALANCED = [];
   pages.forEach(pg => {
     const cs = pg.querySelectorAll('.col'); if (cs.length < 2) return;
@@ -375,7 +384,7 @@ window.addEventListener('load', () => document.fonts.ready.then(function () {
     const last = c.lastElementChild;
     const left = c.clientHeight - (last.offsetTop + last.offsetHeight);
     if (left <= 0) return;
-    const add = left * 0.45 / (kids.length - 1);
+    const add = Math.min(left * 0.45 / (kids.length - 1), 22);   // 이 교재: 해설 사이를 지나치게 벌리지 않음
     kids.slice(0, -1).forEach(k => { k.style.marginBottom = (parseFloat(getComputedStyle(k).marginBottom) + add) + 'px'; });
   });
   window.PAGES = pages.length;
