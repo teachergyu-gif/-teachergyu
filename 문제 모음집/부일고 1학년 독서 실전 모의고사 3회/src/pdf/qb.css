@@ -129,3 +129,5 @@ table.ht.g2 td{border:none;padding:.3mm 1mm}
 .box .ln .sn{float:right;margin-left:2mm;text-indent:0}
 .box .ln:has(.sn){display:flow-root}
 .cols{bottom:34mm}   /* 쪽 번호 상자(아래 가운데)와 겹치지 않게 단 끝을 올림 */
+/* 줄거리 문단([앞부분의 줄거리] 등): 내어쓰기 없이 양쪽 정렬 */
+.box .ln:not(.au):not(.shp):not(.pr):not(.ind):not(.note):has(> .exl + b){padding-left:0;text-indent:0;text-align:justify}

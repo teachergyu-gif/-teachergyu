@@ -40,8 +40,8 @@ ANS = {'type': 'html', 'html': ''}
 A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
-ORDER = ["q.py"]
-SWAP = {'9번': '①⑤'}   # 정답 쏠림 조정(임경업전 ⑤ 2개)
+ORDER = ["ccj.py", "q.py"]
+SWAP = {'최척전 2번': '②③', '12번': '①⑤'}   # 정답 쏠림 조정(최척전 2번 ②→③, 임경업전 ⑤ 2개)
 
 args = sys.argv[1:]
 out_dir = D

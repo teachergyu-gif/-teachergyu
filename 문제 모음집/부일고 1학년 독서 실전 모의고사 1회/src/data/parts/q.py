@@ -2,6 +2,8 @@
 PS = json.load(open(os.path.join(D, 'passages.json'), encoding='utf8'))
 RAW = open(os.path.join(D, 'raw.txt'), encoding='utf8').read()
 qpart, epart = RAW.split('==해설==')
+N0 = len(QS)
+OFF = sum(1 for x in QS if x['choices'])   # 앞 세트(최척전) 객관식 수만큼 번호를 민다
 
 
 def curly(s):
@@ -32,11 +34,12 @@ while i < len(lines):
     m = re.match(r'^\[(\d+)~(\d+)\] (\w+)$', l)
     if m:
         a, b, key = m.groups()
-        cur_set = {'count': int(b) - int(a) + 1, 'rng': f'{a}～{b}', 'lines': PS[key]}
+        cur_set = {'count': int(b) - int(a) + 1, 'rng': f'{int(a) + OFF}～{int(b) + OFF}', 'lines': PS[key]}
         first = True; i += 1; continue
     m = re.match(r'^(\d+)\. (.*)$', l)
     assert m, l
     no, stem = m.groups(); i += 1
+    no = str(int(no) + OFF)
     blocks = []
     if i < len(lines) and lines[i] == '<보기>':
         i += 1; body = []
@@ -56,9 +59,9 @@ while i < len(lines):
 
 ents = re.split(r'\n(?=\d+\. [①-⑤]\n)', '\n' + epart.strip())
 ents = [e.strip() for e in ents if e.strip()]
-assert len(ents) == len(QS), (len(ents), len(QS))
-for e, x in zip(ents, QS):
+assert len(ents) == len(QS) - N0, (len(ents), len(QS) - N0)
+for e, x in zip(ents, QS[N0:]):
     head, body = e.split('\n', 1)
     no, ans = head.split('. ')
-    assert no == x['label'], (no, x['label'])
+    assert str(int(no) + OFF) == x['label'], (no, x['label'])
     EX.append((ans.strip(), curly(body.strip())))
