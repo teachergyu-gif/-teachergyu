@@ -41,7 +41,7 @@ A = 'ᆞ'            # 아래아
 QS, EX = [], []
 
 ORDER = ["ccj.py", "gram.py", "q.py", "lit.py"]
-SWAP = {'최척전 3번': '②④', '문학 1번': '③④', '문학 4번': '①⑤', '16번': '③④', '17번': '④⑤'}   # 정답 쏠림 조정(최척전 3번 ④→②, 운영전 ④ 2개)
+SWAP = {'최척전 3번': '②④', '최척전 1번': '①⑤', '문학 1번': '③④', '문학 4번': '①⑤', '16번': '③④', '17번': '④⑤'}   # 정답 쏠림 조정(최척전 3번 ④→②, 운영전 ④ 2개)
 
 args = sys.argv[1:]
 out_dir = D
@@ -76,6 +76,59 @@ def _swap(x, e, ab):
 for i, x in enumerate(QS):
     if x['src'] in SWAP:
         EX[i] = _swap(x, EX[i], SWAP[x['src']])
+# 구성 맞춤(객관식 20·서답형 4~5, 사용자 지정): parts/post.py 의 DROP(삭제)·CONV(서답형으로 돌림)·ADD(서답형 추가) → 번호·묶음 범위 다시 매김
+DROP, CONV, ADD = set(), {}, []
+_pp = os.path.join(D, 'parts', 'post.py')
+if os.path.exists(_pp) and not args:
+    exec(open(_pp, encoding='utf8').read())
+_own, _cur, _left = [], None, 0
+for x in QS:
+    if x.get('set'):
+        _cur, _left = x['set'], x['set']['count']
+    _own.append(_cur if _left > 0 else None)
+    _left -= 1
+_out = []
+for x, e, o in zip(QS, EX, _own):
+    s = x['src']
+    if s in DROP:
+        continue
+    if s in CONV:
+        _st, _bl, _ex = CONV[s]
+        x = dict(x, stem=_st, blocks=_bl, choices=[])
+        x.pop('ctab', None)
+        e = ('', _ex)
+    _out.append((x, e, o))
+    for _after, _xx, _ee in ADD:
+        if _after == s:
+            _out.append((_xx, ('', _ee), o))
+assert all(s in [x['src'] for x in QS] for s in list(DROP) + list(CONV) + [a for a, _, _ in ADD]), 'post.py src 확인'
+QS[:], EX[:] = [], []
+_seen = set()
+for x, e, o in _out:
+    x = dict(x)
+    x.pop('set', None)
+    if o is not None and id(o) not in _seen:
+        _seen.add(id(o))
+        o['count'] = sum(1 for y in _out if y[2] is o)
+        x['set'] = o
+    QS.append(x)
+    EX.append(e)
+_k = _m = 0
+for x in QS:
+    if x['choices']:
+        _k += 1
+        x['label'] = str(_k)
+    else:
+        _m += 1
+        x['label'] = f'[서답형 {_m}]'
+for i, x in enumerate(QS):
+    st = x.get('set')
+    if st:
+        grp = QS[i:i + st['count']]
+        ob = [y['label'] for y in grp if not y['label'].startswith('[')]
+        sv = [y['label'][1:-1] for y in grp if y['label'].startswith('[')]
+        r = (f'{ob[0]}～{ob[-1]}' if len(ob) > 1 else ob[0]) if ob else ''
+        st['rng'] = ', '.join(p for p in [r] + sv if p)
 # 지문 묶음: 묶음 첫 문항에 set={'count': n, ...}
 sid, left = None, 0
 for x in QS:
