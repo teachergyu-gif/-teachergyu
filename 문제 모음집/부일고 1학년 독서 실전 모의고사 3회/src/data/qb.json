@@ -106,7 +106,7 @@
     {
      "type": "html",
      "ansl": 1,
-     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+     "html": "<div style=\"height:70mm\"></div>"
     }
    ],
    "choices": [],
@@ -221,7 +221,7 @@
     {
      "type": "html",
      "ansl": 1,
-     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+     "html": "<div style=\"height:70mm\"></div>"
     }
    ],
    "choices": [],
@@ -288,7 +288,7 @@
     {
      "type": "html",
      "ansl": 1,
-     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+     "html": "<div style=\"height:60mm\"></div>"
     }
    ],
    "choices": [],
@@ -460,7 +460,7 @@
     {
      "type": "html",
      "ansl": 1,
-     "html": "<div class=\"ansbox wide\"><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div><div class=\"al\"></div></div>"
+     "html": "<div style=\"height:70mm\"></div>"
     }
    ],
    "choices": [],
