@@ -121,3 +121,4 @@ table.ht.g2 td{border:none;padding:.3mm 1mm}
 .ansbox.wide{height:auto;margin:2.5mm 0 1mm 2mm;border:1px solid #111;padding:0 3mm 1mm}
 .ansbox.wide .al{height:10mm;border-bottom:.6px solid #aaa}
 .sethd.sect{margin-bottom:4mm}
+.extitle{margin-bottom:2mm}.extitle span{font-size:12pt;padding:.8mm 5mm}   /* 합본 해설 머리띠: 작게 */

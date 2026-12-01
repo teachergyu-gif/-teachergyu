@@ -20,8 +20,28 @@
    ],
    "choices": [],
    "label": "[서답형 1]",
-   "sect": "【마녀사냥】 프린트물 5번 지문",
-   "no": 1
+   "no": 1,
+   "set": {
+    "count": 5,
+    "rng": "서답형 1～5",
+    "head": "다음 글을 읽고 물음에 답하시오. (마녀사냥)",
+    "lines": [
+     "<span class=\"exl\"></span><img src=\"IMG/w1_0_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_0_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_0_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_0_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_0_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_1_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_1_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_1_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_1_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_1_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_2_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_2_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/w1_2_2.png\" style=\"width:100%;display:block\">"
+    ],
+    "first": 1
+   }
   },
   {
    "part": "부산국제고 1학년 김T 비문학 서답형",
@@ -116,8 +136,26 @@
    ],
    "choices": [],
    "label": "[서답형 6]",
-   "sect": "【매카시】 프린트물 6번 지문",
-   "no": 6
+   "no": 6,
+   "set": {
+    "count": 5,
+    "rng": "서답형 6～10",
+    "head": "다음 글을 읽고 물음에 답하시오. (매카시)",
+    "lines": [
+     "<span class=\"exl\"></span><img src=\"IMG/m1_0_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_0_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_0_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_0_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_0_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_1_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_1_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_1_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_1_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_1_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/m1_2_0.png\" style=\"width:100%;display:block\">"
+    ],
+    "first": 6
+   }
   },
   {
    "part": "부산국제고 1학년 김T 비문학 서답형",
@@ -212,8 +250,28 @@
    ],
    "choices": [],
    "label": "[서답형 11]",
-   "sect": "【확신】 프린트물 7번 지문",
-   "no": 11
+   "no": 11,
+   "set": {
+    "count": 5,
+    "rng": "서답형 11～15",
+    "head": "다음 글을 읽고 물음에 답하시오. (확신)",
+    "lines": [
+     "<span class=\"exl\"></span><img src=\"IMG/h1_0_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_0_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_0_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_0_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_0_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_1_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_1_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_1_2.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_1_3.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_1_4.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_2_0.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_2_1.png\" style=\"width:100%;display:block\">",
+     "<span class=\"exl\"></span><img src=\"IMG/h1_2_2.png\" style=\"width:100%;display:block\">"
+    ],
+    "first": 11
+   }
   },
   {
    "part": "부산국제고 1학년 김T 비문학 서답형",

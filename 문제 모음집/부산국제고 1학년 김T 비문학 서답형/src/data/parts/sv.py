@@ -2,6 +2,7 @@
 # 문제·해설: 이재규T 작성(학교 프린트물 서답형 형식: <조건> + 감점 기준 4항). 지문은 프린트물 5·6·7번.
 STD = ['완결된 문장으로 서술하지 않으면 1점 감점', None, '사실과 다른 내용이 포함되는 경우 1점씩 감점', '내용의 연결이 부적절할 때 1점씩 감점']
 N = [0]
+PSG = json.load(open(os.path.join(D, 'psg.json'), encoding='utf8'))
 
 
 def sq(stem, c1, c3, head=None, c5=None):
@@ -9,8 +10,11 @@ def sq(stem, c1, c3, head=None, c5=None):
     N[0] += 1
     cs = [c1, STD[0], c3, STD[2], c5 or STD[3]]
     kw = {'label': f'[서답형 {N[0]}]'}
-    if head:
-        kw['sect'] = head
+    if head:   # 지문(교재 프린트물 5·6·7번을 잘라 낸 그림) 묶음: 이 문항부터 5문항
+        key = {'마녀': 'w1', '매카': 'm1', '확신': 'h1'}[head[1:3]]
+        name = head[1:head.index('】')]
+        kw['set'] = {'count': 5, 'rng': f'서답형 {N[0]}～{N[0] + 4}', 'head': f'다음 글을 읽고 물음에 답하시오. ({name})',
+                     'lines': [f'<span class="exl"></span><img src="IMG/{f}" style="width:100%;display:block">' for f in PSG[key]]}
     QS.append(q(f'서답형 {N[0]}', stem, [bogi(''.join(ln(f'({i}) {c}') for i, c in enumerate(cs, 1)), '<조건>'), {'type': 'html', 'html': '<div class="ansbox wide">' + '<div class="al"></div>' * 23 + '</div>'}], [], **kw))
 
 

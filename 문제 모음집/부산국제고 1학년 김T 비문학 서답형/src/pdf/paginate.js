@@ -1,5 +1,6 @@
 // 2단 시험지 자동 쪽 나눔: #src의 .u 단위를 차례로 단에 채운다.
-(function () {
+// 그림·글꼴을 다 불러온 뒤에 잰다(먼저 재면 그림 높이가 0으로 잡혀 단 끝을 넘침)
+window.addEventListener('load', () => document.fonts.ready.then(function () {
   const src = document.getElementById('src');
   const units = [...src.children];
   const pages = [];
@@ -118,7 +119,8 @@
     col.appendChild(u);
     if (!over()) return;
     col.removeChild(u);
-    if (!empty()) { nextCol(); col.appendChild(u); if (!over()) return; col.removeChild(u); }
+    const room = () => { const l = col.lastElementChild; return col.clientHeight - (l ? l.offsetTop + l.offsetHeight : 0); };
+    if (!empty() && room() < col.clientHeight / 3) { nextCol(); col.appendChild(u); if (!over()) return; col.removeChild(u); }   // 이 교재: 단이 1/3 이상 비면 그 자리에서 해설을 시작해 이어 감
     const kids = [...u.children];
     let w = u.cloneNode(false); col.appendChild(w);
     for (const k of kids) {
@@ -145,6 +147,11 @@
     nextCol(); moved.forEach(m => w.appendChild(m)); col.appendChild(w);
   }
   function place(u) {
+    if (u.classList.contains('q') && col && u.dataset.split) {   // 손 배치(SPLIT_CH): 들어가는 데까지 이 단에, 나머지 선지는 다음 단으로
+      col.appendChild(u);
+      if (over()) splitQ(u);
+      return;
+    }
     if (u.classList.contains('q') && col) {
       col.appendChild(u);
       const tooTall = over() && u.offsetHeight > col.clientHeight - 10;
@@ -172,6 +179,7 @@
         const left = col.clientHeight - used;
         if (u.dataset.here) { u.style.marginTop = (u.dataset.here === 'half' ? left / 2 - parseFloat(getComputedStyle(last).marginBottom) : (parseFloat(u.dataset.here) || 70)) + 'px'; u.dataset.mid = 1; }   // 손 배치: 앞 문항 바로 아래에서 시작(넘치면 다음 단으로 이어짐)
         else if (left >= col.clientHeight / 3 && u.offsetHeight + left / 2 <= left) { /* 이 교재: 지문이 남은 자리에 다 들어갈 때만, 쪼개지면 다음 단으로 */ u.style.marginTop = (left / 2 - parseFloat(getComputedStyle(last).marginBottom)) + 'px'; u.dataset.mid = 1; }
+        else if (left >= col.clientHeight / 3) { /* 부일고 모의고사: 단이 1/3 이상 비면 그 자리에서 지문을 시작해 다음 단으로 이어 감 */ }
         else nextCol();
       }
       return placeSet(u);
@@ -191,7 +199,7 @@
   document.querySelectorAll('#src .ln:not(.pr):not(.shp):not(.note):not(.sp)').forEach(l => {
     const lh = parseFloat(getComputedStyle(l).lineHeight);
     if (l.offsetHeight < lh * 1.5) return;
-    for (const ls of ['-0.03em', '-0.06em', '-0.09em']) {
+    for (const ls of ['-0.02em', '-0.04em', '-0.05em']) {   // 이 교재: 자간을 지나치게 좁히지 않음
       l.style.letterSpacing = ls;
       if (l.offsetHeight < lh * 1.5) return;
     }
@@ -275,12 +283,12 @@
     const n0 = Math.round(el.offsetHeight / lh);
     if (n0 < 2) return;
     // (마지막 줄이 짧을 때만 줄 수가 줄어든다: 자간을 조금 좁혀서 한 줄이 줄어드는 경우만 적용)
-    const steps = n0 <= 2 ? ['-0.01em', '-0.02em', '-0.03em', '-0.04em', '-0.05em', '-0.06em', '-0.07em'] : ['-0.01em', '-0.02em'];   // 긴 문단은 아주 조금만
+    const steps = n0 <= 2 ? ['-0.01em', '-0.02em', '-0.03em'] : ['-0.01em', '-0.02em'];   // 이 교재: 짧은 문단도 자간을 조금만 좁힘   // 긴 문단은 아주 조금만
     for (const ls of steps) {
       el.style.letterSpacing = ls;
       if (Math.round(el.offsetHeight / lh) < n0) return;
     }
-    if (n0 > 2) { el.style.letterSpacing = ''; return; }
+    el.style.letterSpacing = ''; return;   // 이 교재: 낱말 사이를 좁혀 한 줄로 당기지 않음(띄어쓰기가 붙어 보임)
     el.style.letterSpacing = '-0.04em';   // 그래도 안 되면 낱말 사이도 조금 좁힘
     for (const ws of ['-0.05em', '-0.1em', '-0.15em']) {
       el.style.wordSpacing = ws;
@@ -329,7 +337,7 @@
     }
     // 이 교재(사용자 지정): 왼쪽 단이 지문 + 문항이고 오른쪽 단에 자리가 넉넉하면 왼쪽 단 문항을 모두 오른쪽 단 위로(왼쪽에는 지문만)
     const lk = [...L.children].filter(k => !k.classList.contains('qtitle') && !k.classList.contains('exsp'));
-    if (lk.length >= 2 && lk[0].classList.contains('set') && lk.slice(1).every(k => k.classList.contains('q'))) {
+    if (false && lk.length >= 2 && lk[0].classList.contains('set') && lk.slice(1).every(k => k.classList.contains('q'))) {   // 부일고 모의고사: 쓰지 않음(지문 아래 문항은 그대로 둠)
       for (;;) {
         const q = L.lastElementChild;
         if (!q || !q.classList.contains('q')) break;
@@ -372,4 +380,4 @@
   });
   window.PAGES = pages.length;
   document.body.dataset.done = '1';
-})();
+}));

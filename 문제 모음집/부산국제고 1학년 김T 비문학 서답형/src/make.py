@@ -27,13 +27,14 @@ def a4(p):
 
 
 OD = os.environ.get('OUTDIR', os.path.join(H, '..'))
-for mode, out in (('q', os.path.join(OD, f'{TITLE} (문제).pdf')), ('a', os.path.join(OD, f'{TITLE} (정답 및 해설).pdf'))):
-  with tempfile.TemporaryDirectory() as t:   # 문제 파일·해설 파일 따로(사용자 지정)
-    run('python3', '-I', f'{H}/pdf/render.py', DATA, f'{t}/qb.html', env=dict(os.environ, START_PAGE='1', MODE=mode, HEAD=TITLE))
-    run('node', f'{H}/pdf/print.js', f'{t}/qb.html', f'{t}/qb.pdf', f'{H}/pdf/balanced.json')
+out = os.path.join(OD, f'{TITLE} (지문·문제·정답 및 해설).pdf')   # 지문·문제·해설 한 파일(사용자 지정)
+with tempfile.TemporaryDirectory() as t:
     w = PdfWriter()
-    for p in PdfReader(f'{t}/qb.pdf').pages:
-        w.add_page(a4(p))
+    for mode in ('q', 'a'):
+        run('python3', '-I', f'{H}/pdf/render.py', DATA, f'{t}/{mode}.html', env=dict(os.environ, START_PAGE=str(len(w.pages) + 1), MODE=mode, HEAD=TITLE))
+        run('node', f'{H}/pdf/print.js', f'{t}/{mode}.html', f'{t}/{mode}.pdf', f'{H}/pdf/balanced.json')
+        for p in PdfReader(f'{t}/{mode}.pdf').pages:
+            w.add_page(a4(p))
     w.write(f'{t}/m0.pdf')
     total = len(w.pages)
     run('python3', '-I', f'{H}/footer_box.py', f'{t}/m0.pdf', out, str(total), '0', '')

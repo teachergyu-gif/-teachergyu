@@ -88,7 +88,8 @@ def passage(st, n):
         else:
             out.append(cell)
     k = n + st.get('count', 2) - 1
-    return f'<div class="u set"><div class="sethd">【{n}～{k}】 {st.get("head", "다음 글을 읽고 물음에 답하시오.")}</div><div class="box">{"".join(out)}</div></div>'
+    rng = st.get('rng') or f'{n}～{k}'
+    return f'<div class="u set"><div class="sethd">【{rng}】 {st.get("head", "다음 글을 읽고 물음에 답하시오.")}</div><div class="box">{"".join(out)}</div></div>'
 
 
 def question(n, q):
@@ -207,7 +208,7 @@ def main(data_json, out_html):
     if MODE == 'a':
         body = []   # 해설 파일: 문제 없음(1쪽 머리가 '정답 및 해설')
     if done:
-        body += ([] if MODE == 'a' else ['<div class="u brk"></div>', '<div class="u extitle"><span>정답 및 해설</span></div>']) + [quick([d for d in done if d[1]['choices']][i:i + 100]).replace('<div class="qat">빠른 정답</div>', '' if i else '<div class="qat">빠른 정답</div>') for i in range(0, len(done), 100) if any(d[1]['choices'] for d in done)]   # 객관식 없으면 빠른 정답 없음
+        body += (['<div class="u extitle"><span>정답 및 해설</span></div>'] if MODE == 'a' and os.environ.get('START_PAGE', '1') != '1' else [] if MODE == 'a' else ['<div class="u brk"></div>', '<div class="u extitle"><span>정답 및 해설</span></div>'])   # 합본(해설이 중간 쪽에서 시작): 해설 머리띠 + [quick([d for d in done if d[1]['choices']][i:i + 100]).replace('<div class="qat">빠른 정답</div>', '' if i else '<div class="qat">빠른 정답</div>') for i in range(0, len(done), 100) if any(d[1]['choices'] for d in done)]   # 객관식 없으면 빠른 정답 없음
         def post(h):
             h = re.sub(r'「([12])」', r'<span class="bnum">\1</span>', h)
             h = re.sub(r'\^(\d)', r'<sup>\1</sup>', h)                       # 어깨번호
