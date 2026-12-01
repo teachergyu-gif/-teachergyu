@@ -59,6 +59,10 @@ for f in (args or [os.path.join(D, 'parts', x) for x in ORDER]):
                 assert sorted(labs + [a]) == list(CIRC), (f, x['src'], labs)
 
 
+for x in QS:   # 배점 표시 없음(사용자 지정)
+    x['stem'] = re.sub(r'\s*\[(?:총 )?\d+(?:\.\d+)?점\]', '', x['stem'])
+
+
 def _swap(x, e, ab):
     """선지 두 개 자리 맞바꿈(정답 쏠림 조정): 선지·해설 번호 함께"""
     a, p = e

@@ -8,7 +8,7 @@ def ob(no, stem, blocks, choices, **kw):
 
 
 def ansbox(n=8):
-    return {'type': 'html', 'html': '<div class="ansbox wide">' + '<div class="al"></div>' * n + '</div>'}
+    return {'type': 'html', 'html': ''}   # 답란 없음(사용자 지정)
 
 
 def conds(*items):
