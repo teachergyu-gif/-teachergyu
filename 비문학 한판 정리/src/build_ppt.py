@@ -218,8 +218,8 @@ table.t tr{{break-inside:avoid}}
 def build_html(meta, psgs):
     tt = meta.get('cover', meta['title']).split('|')
     tt_html = '<br>'.join(esc(x) if k < len(tt) - 1 else f'<span class="y">{esc(x)}</span>' for k, x in enumerate(tt))
-    body = [f'<section class="cover"><div class="sc">{esc(meta["school"])}</div><div class="tt">{tt_html}</div>'
-            f'<div class="ex">{esc(meta["exam"])}</div><div class="ac">리치아카데미 이재규T</div></section>']
+    body = [] if meta.get('nocover') else [f'<section class="cover"><div class="sc">{esc(meta["school"])}</div><div class="tt">{tt_html}</div>'
+            f'<div class="ex">{esc(meta["exam"])}</div><div class="ac">리치아카데미 이재규T</div></section>']   # @meta nocover 1: 표지 없음
     for p in psgs:
         s = ''
         for k, sl in enumerate(p['slides']):
@@ -234,7 +234,13 @@ def make_pdf(meta, psgs, out_pdf):
         chromium_pdf(build_html(meta, psgs), f'{tmp}/b.pdf', tmp)
         open(os.path.join(H, 'last_ppt.html'), 'w').write(build_html(meta, psgs)) if os.environ.get('KEEP_HTML') else None
         n = len(PdfReader(f'{tmp}/b.pdf').pages)
-        chromium_pdf(overlay_html(meta, n), f'{tmp}/o.pdf', tmp)
+        ov_html = overlay_html(meta, n)
+        if meta.get('nocover'):   # 표지가 없으면 1쪽부터 머리말·쪽 번호
+            ov_html = overlay_html(meta, n + 1).replace('<div class="pp"></div>', '', 1)
+            ov_html = re.sub(r'<span class="c">(\d+)</span>', lambda m: f'<span class="c">{int(m.group(1)) - 1}</span>', ov_html)
+        if meta.get('nohdtitle'):   # 머리말 왼쪽(학교 | 자료 제목) 글자 없음
+            ov_html = ov_html.replace(f'<span>{esc(meta["school"])} | {esc(meta["title"])}</span>', '<span></span>')
+        chromium_pdf(ov_html, f'{tmp}/o.pdf', tmp)
         base, ov = PdfReader(f'{tmp}/b.pdf'), PdfReader(f'{tmp}/o.pdf')
         w = PdfWriter()
         for p, o in zip(base.pages, ov.pages):
@@ -258,7 +264,7 @@ def make_docx(meta, psgs, out_docx):
     sec.top_margin, sec.bottom_margin = Mm(MARGIN['top']), Mm(MARGIN['bottom'])
     sec.left_margin = sec.right_margin = Mm(MARGIN['side'])
     sec.header_distance, sec.footer_distance = Mm(10), Mm(9)
-    sec.different_first_page_header_footer = True
+    sec.different_first_page_header_footer = not meta.get("nocover")
 
     def font(run, name, size, bold=False, hl=False):
         run.font.name = name; run.font.size = Pt(size); run.font.bold = bold
@@ -382,15 +388,18 @@ def make_docx(meta, psgs, out_docx):
                     c.add_paragraph()
 
     # 표지
-    for _ in range(9): d.add_paragraph()
-    para(d, meta['school'], HF, 15, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=18)
-    for x in meta.get('cover', meta['title']).split('|'):
-        para(d, x, HF, 26, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
-    para(d, meta['exam'], HF, 14, align=WD_ALIGN_PARAGRAPH.CENTER, before=10)
-    for _ in range(13): d.add_paragraph()
-    para(d, '리치아카데미 이재규T', HF, 13, True, align=WD_ALIGN_PARAGRAPH.CENTER)
-    for p in psgs:
-        d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    nc = bool(meta.get('nocover'))
+    for _ in range(0 if nc else 9): d.add_paragraph()
+    if not nc:
+        para(d, meta['school'], HF, 15, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=18)
+        for x in meta.get('cover', meta['title']).split('|'):
+            para(d, x, HF, 26, True, align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
+        para(d, meta['exam'], HF, 14, align=WD_ALIGN_PARAGRAPH.CENTER, before=10)
+        for _ in range(13): d.add_paragraph()
+        para(d, '리치아카데미 이재규T', HF, 13, True, align=WD_ALIGN_PARAGRAPH.CENTER)
+    for k0, p in enumerate(psgs):
+        if not (nc and k0 == 0):
+            d.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
         for k, sl in enumerate(p['slides']):
             q = d.add_paragraph(); q.paragraph_format.keep_with_next = True
             if sl.get('newpage'): q.paragraph_format.page_break_before = True
@@ -403,7 +412,7 @@ def make_docx(meta, psgs, out_docx):
             bd.append(bt); pPr.append(bd)
             blocks(d, sl['blocks'])
     hp = sec.header.paragraphs[0]; hp.paragraph_format.tab_stops.add_tab_stop(Mm(173), alignment=2)
-    font(hp.add_run(f'{meta["school"]} | {meta["title"]}\t{meta["exam"]}'), HF, 8.5)
+    font(hp.add_run(('' if meta.get('nohdtitle') else f'{meta["school"]} | {meta["title"]}') + f'\t{meta["exam"]}'), HF, 8.5)
     fp = sec.footer.paragraphs[0]; fp.paragraph_format.tab_stops.add_tab_stop(Mm(87), alignment=1)
     font(fp.add_run('RICH ACADEMY 이재규T\t'), HF, 8.5, True)
     r = fp.add_run(); font(r, HF, 9.5, True)

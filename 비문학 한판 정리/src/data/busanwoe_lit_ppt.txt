@@ -2,6 +2,8 @@
 @meta title 2025학년도 6월·9월 + 2024학년도 9월 문학 한판 정리
 @meta exam 2026년 2학기 기말고사 대비
 @meta cover 2025학년도 6월·9월 + 2024학년도 9월|문학 한판 정리
+@meta nocover 1
+@meta nohdtitle 1
 @meta file 부산외고2_2025_6월9월_2024_9월_문학_한판정리
 
 @passage 2025 6월 ① 고전소설 「이대봉전」
