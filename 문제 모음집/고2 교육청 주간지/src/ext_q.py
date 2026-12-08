@@ -5,6 +5,7 @@ import sys, re, json, fitz
 
 COLS = None   # 쪽마다 단 구분선으로 정함: [(0, mid), (mid, W)]
 PAD = 3.0
+VS = {}       # 쪽·단별 세로 선분(상자 옆선·괄호선): (y0, y1, x, 굵기)
 NUM_RE = re.compile(r'^\s*(\d{1,2})\s*\.')
 SET_RE = re.compile(r'^\s*\[\s*(\d{1,2})\s*[～~∼\-–]\s*(\d{1,2})\s*\]')
 
@@ -37,7 +38,7 @@ def page_lines(p):
         if b['type'] == 1:
             r = fitz.Rect(b['bbox'])
             for ci, (a, z) in enumerate(COLS):
-                if r.x0 >= a - 2 and r.x1 <= z + 2 and r.y0 >= y0c - 2 and r.y1 <= y1c + 2:
+                if r.x0 >= a - 2 and r.x1 <= z + 2 and y0c - 2 <= (r.y0 + r.y1) / 2 <= y1c + 2:
                     out[ci].append(dict(y0=r.y0, y1=r.y1, x0=r.x0, t='', img=1))
             continue
         for l in b.get('lines', []):
@@ -49,12 +50,14 @@ def page_lines(p):
                 if not cs:
                     continue
                 ys0 = min(c['bbox'][1] for c in cs); ys1 = max(c['bbox'][3] for c in cs)
-                if ys0 < y0c - 1 or ys1 > y1c + 1:
+                # 단 구분선 위·아래 끝에 조금 걸친 첫·끝 줄도 넣는다(가운데 높이로 판단)
+                if not y0c - 1 <= (ys0 + ys1) / 2 <= y1c + 1:
                     continue
                 out[ci].append(dict(y0=ys0, y1=ys1, x0=min(c['bbox'][0] for c in cs),
                                     t=''.join(c['c'] for c in cs), chars=[(c['c'], c['bbox'], c['b']) for c in cs]))
     # 선·도형
     drw = {0: [], 1: []}
+    VS.clear(); VS.update({0: [], 1: []})
     for dr in p.get_drawings():
         r = dr['rect']
         if r.width < 2 and r.height > p.rect.height * .4:
@@ -62,9 +65,14 @@ def page_lines(p):
         if r.y1 < y0c - 1 or r.y0 > y1c + 1:
             continue
         soft = len(dr['items']) == 1 and dr['items'][0][0] == 'l' and r.width < 1.5 and r.height > 4
+        col = dr.get('color')
+        dark = col is not None and min(col) < .8 and (dr.get('stroke_opacity') or 1) > .5
         for ci, (a, z) in enumerate(COLS):
             if r.x0 >= a - 3 and r.x1 <= z + 3:
                 drw[ci].append((max(r.y0, y0c), min(r.y1, y1c), r.x0, soft))
+                if soft and dark:
+                    # 원본 단 맨 위·아래(구분선 끝)에서 시작·끝나는 옆선 = 앞·뒤 단으로 이어지는 상자 → 띠 끝까지 닿은 것으로 둔다
+                    VS[ci].append((-1e9 if r.y0 <= y0c + 1.5 else r.y0, 1e9 if r.y1 >= y1c - 1.5 else r.y1, (r.x0 + r.x1) / 2, dr.get('width') or .3, tuple(round(v, 3) for v in col)))
     return out, drw, (y0c, y1c, mid)
 
 
@@ -122,8 +130,13 @@ def main(src, dst):
                 ga = a - ss[k - 1][1] if k else None
                 gb = ss[k + 1][0] - b if k + 1 < len(ss) else 99
                 sl.sort(key=lambda l: l['y0'])
-                seq.append(dict(p=pi, c=ci, mid=mid, y0=a - min(PAD, (ga or 2 * PAD) / 2), y1=b + min(PAD, gb / 2),
-                                gap=ga, link=link, fr=fr, hl=not sl and b - a < 4, lines=sl, t=' / '.join(l['t'] for l in sl)[:120]))
+                sy0, sy1 = a - min(PAD, (ga or 2 * PAD) / 2), b + min(PAD, gb / 2)
+                # 이 띠 안을 지나는 세로 선분(띠 범위로 자름) → 조판 때 다시 그리고 띠 사이 틈을 잇는다
+                vs = sorted({(round(x, 1), round(max(v0, sy0), 2), round(min(v1, sy1), 2), round(w, 2), col)
+                             for v0, v1, x, w, col in VS[ci] if v0 < sy1 - .3 and v1 > sy0 + .3})
+                seq.append(dict(p=pi, c=ci, mid=mid, y0=sy0, y1=sy1,
+                                gap=ga, link=link, fr=fr, vs=[list(v) for v in vs] or None,
+                                hl=not sl and b - a < 4, lines=sl, t=' / '.join(l['t'] for l in sl)[:120]))
     import statistics
     lx = {0: [], 1: []}
     for s in seq:
