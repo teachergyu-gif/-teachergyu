@@ -189,6 +189,9 @@ def prepare(path, src, clips):
     import json, os
     keys = sorted({ckey(p, c): (p, c) for p, c in clips}.items())
     want = [k for k, _ in keys]
+    if not keys:
+        _T[id(src)] = (None, {})
+        return
     if os.path.exists(path) and os.path.exists(path + '.json'):
         idx = json.load(open(path + '.json'))
         if idx.pop('_v', None) == VER and sorted(idx) == want:

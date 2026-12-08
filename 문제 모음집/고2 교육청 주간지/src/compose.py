@@ -2,6 +2,7 @@
 사용: python3 compose.py issues.json 출력.pdf [시작회 끝회]"""
 import sys, json, os, fitz
 from trim import trimmed, prepare
+import hset
 
 H0 = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(H0)
@@ -141,8 +142,8 @@ class HStrip(Strip):
 
 # 원본 해설에서 빠진 오답 풀이 보충(이재규T 자료 검토)
 SUPP = {
-    ('2021_09', 28): "③ ㉡('A는 A이다')에 의거한 주장은 과거의 A를 기억하고 있어야 가능하다. 즉 ㉠이 있어야 ㉡에 의거한 주장이 성립하는 것이지, ㉡이 성립해야만 ㉠이 성립하는 것은 아니다.",
-    ('2021_09', 30): "② '건강한 삶을 살아갈 수 없듯이'의 '살아가다'는 '삶을 꾸려 나가다'의 의미로 쓰였으므로 '영위(營爲)할'과 바꿔 쓸 수 있다.",
+    ('2021_09', 28): "③ ㉡(‘A는 A이다’)에 의거한 주장은 과거의 A를 기억하고 있어야 가능하다. 즉 ㉠이 있어야 ㉡에 의거한 주장이 성립하는 것이지, ㉡이 성립해야만 ㉠이 성립하는 것은 아니다.",
+    ('2021_09', 30): "② ‘건강한 삶을 살아갈 수 없듯이’의 ‘살아가다’는 ‘삶을 꾸려 나가다’의 의미로 쓰였으므로 ‘영위(營爲)할’과 바꿔 쓸 수 있다.",
 }
 
 
@@ -173,29 +174,127 @@ def supp_block(s, fs):
 
 
 HSRC = {}
+HT = {}        # 해설 원본 → (글자 단위, 본문 왼·오른 끝, 본문 크기)
+
+
+def patch_clip(g):
+    """옮겨 붙일 원본 글리프 자리"""
+    return fitz.Rect(g['x'] - .3, g['y'] - g['sz'] * 1.02, g['x'] + g['adv'] + .3, g['y'] + g['sz'] * .3)
+
+
+def fig_clip(hd, s):
+    """그림 띠: 원본 단 구분선은 빼고 자른다"""
+    import ext_h
+    dv = ext_h.dividers(hd[s['p']])
+    x1 = s['cx'][1]
+    if dv:
+        for dx in dv[0]:
+            if s['cx'][0] < dx < x1 + 1:
+                x1 = min(x1, dx - 1.6)
+    return fitz.Rect(s['cx'][0], s['y0'], x1, s['y1'])
 
 
 def hsrc(e):
     if e not in HSRC:
+        import copy
+        from collections import Counter
+        import htext
         h = json.load(open(f'{H0}/hunits/{e}.json'))
-        HSRC[e] = (fitz.open(f'{ROOT}/해설원본/{e}.pdf'), h)
+        hd = fitz.open(f'{ROOT}/해설원본/{e}.pdf')
+        HSRC[e] = (hd, h)
+        us = htext.unit_text(e, hd, copy.deepcopy(h))
+        L, R = hset.col_stats(us)
+        base = Counter(round(g['sz'], 1) for u in us for k, x in u['seq'] if k == 'line' for g in x['gs'] if g['c'] != ' ').most_common(1)[0][0]
+        HT[e] = (us, L, R, base)
+        clips = []
+        for u in us:
+            for k, x in u['seq']:
+                if k == 'fig':
+                    clips.append((x['p'], fig_clip(hd, x)))
+                else:
+                    for g in x['gs']:
+                        if g['patch'] or (g['c'] != ' ' and hset.fontkey(g['c'], g['b']) is None):
+                            clips.append((g['p'], patch_clip(g)))
         os.makedirs(f'{H0}/trim', exist_ok=True)
-        prepare(f'{H0}/trim/h_{e}.pdf', HSRC[e][0],
-                [(s['p'], fitz.Rect(s['cx'][0], s['y0'], s['cx'][1], s['y1'])) for x in h['units'] for s in x['strips']])
+        prepare(f'{H0}/trim/h2_{e}.pdf', hd, clips)
     return HSRC[e]
 
 
+class FigStrip(HStrip):
+    """해설 속 그림(원본 띠 그대로)"""
+    def __init__(self, hd, e, s, gapbefore=0):
+        self.e, self.p, self.doc = e, s['p'], hd
+        self.clip = fig_clip(hd, s)
+        self.k = min(HK * 841 / hd[0].rect.width, (CW - 10) / self.clip.width)
+        self.h = self.clip.height * self.k
+        self.numbox = None; self.gap = gapbefore
+        self.link = None; self.fr = None; self.vs = []
+
+
+def patcher(e):
+    hd = HSRC[e][0]
+
+    def fn(page, x, by, at):
+        g = at['patch']; c = patch_clip(g); sc = at['sz'] / g['sz']
+        r = fitz.Rect(x + (c.x0 - g['x']) * sc, by + at.get('dy', 0) + (c.y0 - g['y']) * sc,
+                      x + (c.x1 - g['x']) * sc, by + at.get('dy', 0) + (c.y1 - g['y']) * sc)
+        td, tp = trimmed(hd, g['p'], c)
+        k = (e, g['p'], tuple(c))
+        if k not in PRAST:      # 다듬은 사본에서 글자가 지워졌으면(글꼴 상자가 큰 글꼴) 원본을 고해상도 그림으로
+            ink = lambda pm: any(v < 200 for v in pm.samples)
+            blank = not ink(td[tp].get_pixmap(dpi=300, clip=c, colorspace=fitz.csGRAY))
+            PRAST[k] = hd[g['p']].get_pixmap(dpi=1200, clip=c, alpha=True) if blank and ink(hd[g['p']].get_pixmap(dpi=300, clip=c, colorspace=fitz.csGRAY)) else None
+        if PRAST[k] is not None:
+            page.insert_image(r, pixmap=PRAST[k])
+        else:
+            page.show_pdf_page(r, td, tp, clip=c)
+    return fn
+
+
+PRAST = {}
+
+
+def line_blocks(rows, e, gap_first, color=(0, 0, 0)):
+    pf = patcher(e)
+    out = []
+    for i, row in enumerate(rows):
+        out.append(Gen(hset.LH, lambda p, x, y, row=row: hset.draw_row(p, x, y, row, color, pf), gap_first if i == 0 else 0))
+    return out
+
+
+BI = hset.FS * 1.0          # 본문 들여 놓기(머리 줄 기준)
+PGAP = 1.6                  # 문단 사이
+
+
 def hunit_blocks(e, kind, rng=None, no=None, num0=1):
-    """해설: 세트(머리 + 문항별) 또는 단독 문항. 반환 [(kind, blocks)], 다음 번호, [(새 번호, 정답)]"""
+    """해설: 세트(머리 + 문항별) 또는 단독 문항. 반환 [(kind, blocks)], 다음 번호, [(새 번호, 정답)]
+    원본 띠를 옮기지 않고 글자를 뽑아 새로 조판한다(오답 번호마다 새 줄·내어쓰기, [오답풀이] 표시, 외톨이 글자 없애기)."""
     hd, h = hsrc(e)
-    us = h['units']
+    us, L, R, base = HT[e]
     fs = 8.6 * HK
-    tag = f"{EXNAME(e)}  {rng[0]}～{rng[1]}번" if kind == 'set' else f"{EXNAME(e)}  {no}번"
+    W = CW - BI
     out, ans = [], []
     n = num0
+    TA = hset.text_atoms
+    T = lambda gs: ''.join(g['c'] for g in gs)
 
-    def tagline():
-        return Gen(fs * 1.3, lambda p, x, y: text(p, x + CW, y + fs * .95, tag, 'sq', fs * .74, GRAY, 'r'), 0)
+    def item_atoms(a):
+        """번호 뒤에 빈칸 하나를 두고, 내어쓰기 폭 = 번호 + 빈칸"""
+        a = [x for x in a]
+        k = 1
+        while k < len(a) and a[k]['c'] in ', ①②③④⑤':      # '③, ④ …' 처럼 번호 둘
+            k += 1
+        head = [x for x in a[:k] if True]
+        while head and head[-1]['c'] == ' ':
+            head.pop()
+        rest = a[k:]
+        while rest and rest[0]['c'] == ' ':
+            rest = rest[1:]
+        sp = dict(TA(' ')[0], fix=True)
+        hang = sum(x['w'] for x in head) + sp['w'] if k == 1 else hset.F['mj'].text_length('① ', hset.FS)
+        return head + [sp] + rest, hang
+
+    HANG = hset.F['mj'].text_length('① ', hset.FS)
 
     def qblocks(q, n):
         a = h['ans'][str(q['no'])]
@@ -203,36 +302,91 @@ def hunit_blocks(e, kind, rng=None, no=None, num0=1):
             p.draw_rect(fitz.Rect(x, y + .5, x + fs * 4.6, y + fs * 1.3), color=None, fill=NAVY, radius=.3),
             text(p, x + fs * 2.3, y + fs * 1.03, f'정답 {CIRC[a - 1]}', 'sqb', fs * .8, (1, 1, 1), 'c')), 0)
         bl = [lab]
-        for i, s in enumerate(q['strips']):
-            prv = q['strips'][i - 1] if i else None
-            g = 0
-            if prv and s.get('gap') is not None and (s['p'], s['c']) == (prv['p'], prv['c']):
-                g = min((s['y0'] - prv['y1']) * HK, 8)
-            st = HStrip(hd, e, s, q['numbox'] if i == 0 else None, f'{n}.' if i == 0 else None, max(0, g))
-            if i == 0:
-                st.link = None
-            bl.append(st)
+        u = [x for x in us if x['kind'] == 'q' and x['no'] == q['no']][0]
+        st = hset.structure(u, L, R)
+        body = list(st['body'])
+        # 정답 번호로 시작하는 첫 문단은 정답 해설
+        if body and body[0][0] == 'item' and body[0][2] == a:
+            body[0] = ('text', body[0][1], None)
+        # 보충 오답 풀이(원본 누락분) → 번호 순서대로 끼움
         if (e, q['no']) in SUPP:
-            bl.append(supp_block(SUPP[(e, q['no'])], fs))
+            sg = SUPP[(e, q['no'])]
+            num = CIRC.index(sg[0]) + 1
+            fake = [dict(c=c, b=False, patch=False, sz=base, p=0, x=0, y=0, adv=0) for c in sg]
+            pos = next((i for i, x in enumerate(body) if x[0] == 'item' and x[2] > num), len(body))
+            body.insert(pos, ('item', fake, num))
+        # 머리: 새 번호 + [출제의도] …
+        hg = st['head'] or []
+        m = __import__('re').match(r'\s*\d{1,2}\s*\.\s*', T(hg))
+        hg = hg[m.end():] if m else hg
+        num = TA(f'{n}. ', 'mjb')
+        hang = sum(x['w'] for x in num)
+        rows = hset.set_lines(num + hset.atoms_of(hg, base, bold=True), CW, CW - hang, 0, hang)
+        bl += line_blocks(rows, e, 0)
+        labeled = False
+        for kind_, part, num_ in body:
+            if kind_ == 'fig':
+                bl.append(FigStrip(hd, e, part, 2)); continue
+            at = hset.atoms_of(part, base)
+            if kind_ == 'text':
+                rows = hset.set_lines(at, W, W, BI, BI)
+                bl += line_blocks(rows, e, PGAP if len(bl) > 1 + 1 else 1.2)
+            elif kind_ == 'item':
+                if not labeled:
+                    bl += line_blocks([[(x, BI + sum(y['w'] for y in TA('[오답풀이]', 'mjb')[:i])) for i, x in enumerate(TA('[오답풀이]', 'mjb'))]], e, 2.4)
+                    labeled = True
+                at, hg2 = item_atoms(at)
+                rows = hset.set_lines(at, W, W - hg2, BI, BI + hg2)
+                bl += line_blocks(rows, e, PGAP)
+            else:   # cont: 앞 번호에 이어지는 문단
+                rows = hset.set_lines(at, W - HANG, W - HANG, BI + HANG, BI + HANG)
+                bl += line_blocks(rows, e, PGAP)
         ans.append((n, a))
+        return bl
+
+    def introblocks(it, new_a, new_b):
+        u = [x for x in us if x is not None and x['kind'] == 'intro' and x.get('next') == it['next'] and x.get('set') == it.get('set')][0]
+        bl = []
+        ps = []
+        for typ, gs, *_ in hset.paragraphs(u, L, R):
+            # 작품 제목(「…」, 『…』)이 원본에서 줄이 끊겨 문단이 갈린 것은 잇는다
+            if typ != 'fig' and ps and ps[-1][0] != 'fig':
+                t0 = T(ps[-1][1])
+                if t0.count('「') > t0.count('」') or t0.count('『') > t0.count('』'):
+                    ps[-1] = (typ, ps[-1][1] + [dict(gs[0], c=' ', b=False, patch=False)] + gs)
+                    continue
+            ps.append((typ, gs))
+        for k, (typ, gs) in enumerate(ps):
+            if typ == 'fig':
+                bl.append(FigStrip(hd, e, gs, 2)); continue
+            t = T(gs)
+            pre = []
+            if k == 0:
+                m = __import__('re').match(r'\s*\[\s*\d{1,2}\s*[^\d\]]{1,3}\s*\d{1,2}\s*\]\s*', t)
+                if m:
+                    gs = gs[m.end():]
+                pre = TA(f'[{new_a}∼{new_b}] ', 'mjb')
+            at = pre + hset.atoms_of(gs, base)
+            x0 = 0 if (k == 0 or all(g['b'] for g in gs if g['c'] != ' ')) else BI
+            rows = hset.set_lines(at, CW - x0, CW - x0, x0, x0)
+            bl += line_blocks(rows, e, 0 if k == 0 else PGAP)
         return bl
 
     if kind == 'set':
         a, b = rng
-        qs = [x for x in us if x['kind'] == 'q' and a <= x['no'] <= b]
+        qs = [x for x in h['units'] if x['kind'] == 'q' and a <= x['no'] <= b]
         new_a, new_b = n, n + len(qs) - 1
-        intro = [x for x in us if x['kind'] == 'intro' and x.get('next') == a]
-        blk = [tagline()]
+        intro = [x for x in h['units'] if x['kind'] == 'intro' and x.get('next') == a]
+        blk = []
         if intro and a >= 16:
-            it = intro[-1]
-            for i, s in enumerate(it['strips']):
-                nb = it.get('numbox') if i == 0 else None
-                blk.append(HStrip(hd, e, s, nb, f'[{new_a}∼{new_b}]' if nb else None, 1 if i else 0, 'mjb'))
+            blk = introblocks(intro[-1], new_a, new_b)
+            if blk:
+                blk.append(Gen(3.5, lambda p, x, y: None, 0))
         for i, q in enumerate(qs):
             out.append(('q', (blk if i == 0 else []) + qblocks(q, n))); n += 1
     else:
-        q = [x for x in us if x['kind'] == 'q' and x['no'] == no][0]
-        out.append(('q', [tagline()] + qblocks(q, n))); n += 1
+        q = [x for x in h['units'] if x['kind'] == 'q' and x['no'] == no][0]
+        out.append(('q', qblocks(q, n))); n += 1
     return out, n, ans
 
 
@@ -310,19 +464,29 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
 
 
 class Layout:
-    def __init__(self, doc):
+    """단 채우기. dry=True면 그리지 않고 자리만 셈(배치 계획용).
+    force: 이 단위 앞에서 단을 넘김 / extra: 이 단위 앞 간격을 더 띄움(단 아래 여백 고르기)"""
+    def __init__(self, doc, dry=False):
         self.doc = doc
+        self.dry = dry
         self.pages = []
+        self.npage = 0
         self.last = None          # 이 단에서 바로 앞에 놓은 원본 띠(세로선 잇기용)
+        self.force, self.extra = set(), {}
+        self.uid = 0; self.log = []; self.rec = None
 
     def new_page(self, first=False, issue=None):
-        p = self.doc.new_page(width=PW, height=PH)
-        self.pages.append(p)
+        self.npage += 1
+        if self.dry:
+            p = None
+        else:
+            p = self.doc.new_page(width=PW, height=PH)
+            self.pages.append(p)
+            header(p, len(self.doc), first, issue)
         self.page, self.col, self.first = p, 0, first
         self.y = TOP1 if first else TOP
         self.top = self.y
         self.last = None
-        header(p, len(self.doc), first, issue)
         return p
 
     def next_col(self):
@@ -342,21 +506,44 @@ class Layout:
     def at_top(self):
         return self.y <= self.top + .1
 
+    def begin(self, kind, ugap):
+        """단위 시작: 계획에 따라 단 넘김·간격 더하기 → 쓸 간격"""
+        self.uid += 1
+        self.rec = dict(uid=self.uid, kind=kind, ug=ugap, segs=[], g0=None)
+        self.log.append(self.rec)
+        if self.uid in self.force and not self.at_top():
+            self.next_col()
+        return ugap + self.extra.get(self.uid, 0)
+
     def put(self, b, gap):
-        if not self.at_top():
+        top = self.at_top()
+        if not top:
             self.y += gap
         if self.y + b.h > BOT + 2:
-            print('  !! 넘침', self.issue, len(self.doc), round(self.y + b.h - BOT, 1), 'pt')
-        b.draw(self.page, self.x, self.y)
-        # 앞 띠와 사이(원본에서 잘라 낸 빈칸·띄운 간격)에 상자 옆선을 잇는다
-        if isinstance(b, Strip) and b.vs and self.last is not None:
-            pv, py = self.last
-            if self.y - py > .05:
-                for dx, w, col in b.segs(0):
-                    if any(abs(dx - dx2) < 1.2 for dx2, _, _ in pv.segs(1)):
-                        self.page.draw_line((self.x + dx, py - .1), (self.x + dx, self.y + .1), color=col, width=w)
+            print('  !! 넘침', self.issue, self.npage, round(self.y + b.h - BOT, 1), 'pt')
+        if self.rec is not None:
+            ck = (self.npage, self.col)
+            if not self.rec['segs'] or self.rec['segs'][-1][0] != ck:
+                self.rec['segs'].append([ck, self.y, self.y + b.h, top])
+                if len(self.rec['segs']) == 1:
+                    self.rec['g0'] = None if top else gap
+            else:
+                self.rec['segs'][-1][2] = self.y + b.h
+        if not self.dry:
+            b.draw(self.page, self.x, self.y)
+            # 앞 띠와 사이(원본에서 잘라 낸 빈칸·띄운 간격)에 상자 옆선을 잇는다
+            if isinstance(b, Strip) and b.vs and self.last is not None:
+                pv, py = self.last
+                if self.y - py > .05:
+                    for dx, w, col in b.segs(0):
+                        if any(abs(dx - dx2) < 1.2 for dx2, _, _ in pv.segs(1)):
+                            self.page.draw_line((self.x + dx, py - .1), (self.x + dx, self.y + .1), color=col, width=w)
         self.y += b.h
         self.last = (b, self.y) if isinstance(b, Strip) and not isinstance(b, HStrip) else None
+
+    def line(self, *a, **k):
+        if not self.dry:
+            self.page.draw_line(*a, **k)
 
     def box_edges(self, prev, b):
         """단을 넘길 때 상자를 닫고 열 선: 앞 띠 아래끝과 다음 띠 위끝에 같이 닿는 세로선이 둘 이상이면 그 양 끝"""
@@ -368,59 +555,38 @@ class Layout:
             return None
         return min(xs), max(xs), max(w for _, w, _ in top)
 
-    def place_unit_a(self, kind, blocks, ugap):
-        """해설지 배치: 이전 방식 그대로"""
+    def place_h(self, kind, blocks, ugap):
+        """해설 배치(새로 조판한 줄 단위): 단에 다 들어가면 통째로, 작은 해설(단의 62% 이하)은 다음 단으로,
+        큰 해설은 나누되 첫 부분은 머리 + 본문 3줄 이상, 넘어가는 끝은 2줄 이상"""
+        ugap = self.begin(kind, ugap)
         self.last = None
         colh = BOT - TOP
-        total = sum(b.h + b.gap for b in blocks) + ugap
-        whole = kind == 'q' and total <= colh * .62
-        if whole:
-            need = total
-        else:
-            # 머리(출처·세트 머리)와 첫 묶음은 함께: 첫 띠 묶음이 작으면 통째로, 크면 띠 3개까지
-            k0 = next((t for t, b in enumerate(blocks) if isinstance(b, Strip)), 0)
-            j = k0 + 1
-            while j < len(blocks) and blocks[j].link:
-                j += 1
-            gh = sum(b.h + b.gap for b in blocks[k0:j])
-            upto = j if gh <= colh * .45 else k0 + 3
-            if kind == 'q':
-                upto = max(upto, k0 + 2)
-            need = sum(b.h + b.gap for b in blocks[:upto]) + ugap
-        if self.y > self.top + .1 and self.room() < need:
-            self.next_col()
-        # 묶음(세로선으로 이어진 띠들): 작으면 통째로 옮기고, 크면(상자 지문) 나누되 자른 곳에 상자 선을 닫는다
-        i, n = 0, len(blocks)
-        prev = None
-        while i < n:
-            j = i + 1
-            while j < n and blocks[j].link:
-                j += 1
-            gh = sum(b.h + b.gap for b in blocks[i:j])
-            g0 = ugap if i == 0 else blocks[i].gap
-            if not whole and gh <= colh * .45 and self.y > self.top + .1 and self.room() < gh + g0:
+        hh = [b.h + (ugap if i == 0 else b.gap) for i, b in enumerate(blocks)]
+        total = sum(hh)
+        if not self.at_top() and self.room() < total:
+            if total <= colh * .62 and self.room() < colh * .3:
                 self.next_col()
-            for t in range(i, j):
-                b = blocks[t]
-                g = ugap if t == 0 else b.gap
-                if self.y > self.top + .1 and self.room() < b.h + g:
-                    boxed = getattr(b, 'fr', None) and len(b.fr) >= 2 and prev is not None and getattr(prev, 'fr', None) and len(prev.fr) >= 2
-                    if boxed:
-                        xs = prev.xs(self.x)
-                        self.page.draw_line((min(xs), self.y), (max(xs), self.y), color=(0, 0, 0), width=.36 * b.k)
+            else:
+                k0 = next((i for i, b in enumerate(blocks) if getattr(b, 'h', 0) == hset.LH and i > 1), 0)
+                first = sum(hh[:min(len(hh), k0 + 4)])
+                if self.room() < first:
                     self.next_col()
-                    if boxed:   # 원본 쪽 흰 바탕이 덮지 않도록 띠를 그린 뒤에 윗선
-                        xs = b.xs(self.x); y = self.y
-                        self.put(b, g)
-                        self.page.draw_line((min(xs), y + .2), (max(xs), y + .2), color=(0, 0, 0), width=.36 * b.k)
-                        prev = b
-                        continue
-                self.put(b, g)
-                prev = b
-            i = j
+        i, n = 0, len(blocks)
+        while i < n:
+            b = blocks[i]
+            g = ugap if i == 0 else b.gap
+            if not self.at_top() and self.room() < b.h + g:
+                self.next_col()
+                continue
+            if i + 2 == n and not self.at_top() and self.room() < b.h + g + blocks[i + 1].h + blocks[i + 1].gap and \
+                    blocks[i + 1].h == hset.LH and b.h == hset.LH and i > 4:
+                self.next_col()       # 끝 줄 하나만 다음 단으로 가지 않게
+            self.put(b, g)
+            i += 1
 
     def place_unit(self, kind, blocks, ugap):
         """kind: 'passage'(지문, 늘 단 첫머리에서 시작) / 'q'(문항, 단에 다 들어가면 통째로)"""
+        ugap = self.begin(kind, ugap)
         self.last = None
         colh = BOT - self.top
         if kind == 'passage' and not self.at_top():
@@ -453,17 +619,94 @@ class Layout:
                     ed = self.box_edges(prev, b)
                     if ed:
                         x0, x1, w = ed
-                        self.page.draw_line((self.x + x0, self.y), (self.x + x1, self.y), color=(0, 0, 0), width=w)
+                        self.line((self.x + x0, self.y), (self.x + x1, self.y), color=(0, 0, 0), width=w)
                     self.next_col()
                     if ed:   # 원본 쪽 흰 바탕이 덮지 않도록 띠를 그린 뒤에 윗선
                         y = self.y
                         self.put(b, g)
-                        self.page.draw_line((self.x + x0, y + .2), (self.x + x1, y + .2), color=(0, 0, 0), width=w)
+                        self.line((self.x + x0, y + .2), (self.x + x1, y + .2), color=(0, 0, 0), width=w)
                         prev = b
                         continue
                 self.put(b, g)
                 prev = b
             i = j
+
+
+def columns(log):
+    """배치 기록 → 단 순서, 단마다 [항목]: 항목 = 단위 하나가 그 단에 놓인 부분"""
+    cols = {}
+    for rec in log:
+        for i, (ck, y0, y1, top) in enumerate(rec['segs']):
+            cols.setdefault(ck, []).append(dict(rec=rec, y0=y0, y1=y1, top=top, start=i == 0, end=i == len(rec['segs']) - 1))
+    return sorted(cols), cols
+
+
+def rebalance(log, top_of):
+    """빽빽한 단 바로 뒤 단이 많이 비면 앞 단 끝 문항을 뒤 단으로 옮긴다 → 옮길 첫 문항 uid 목록"""
+    order, cols = columns(log)
+    if order:
+        lastk = order[-1]
+        if lastk[1] == 0:                      # 회 마지막 쪽 오른쪽 단이 비었으면 그 단도 후보
+            order.append((lastk[0], 1)); cols[(lastk[0], 1)] = []
+    mv = []
+    for A, B in zip(order, order[1:]):
+        if A[0] == 1:                         # 회 첫 쪽(문법)은 정해진 배치
+            continue
+        ea, eb = cols[A], cols[B]
+        if not ea or not ea[-1]['end'] or (eb and (not eb[-1]['end'] or not eb[0]['start'] or eb[0]['rec']['kind'] != 'q')):
+            continue
+        T = []
+        for en in reversed(ea[1:]):
+            if en['start'] and en['end'] and en['rec']['kind'] == 'q':
+                T.insert(0, en)
+            else:
+                break
+        if not T:
+            continue
+        tb = top_of(B)
+        usedB = (eb[-1]['y1'] - tb) if eb else 0
+        freeA = BOT - ea[-1]['y1']; freeB = BOT - tb - usedB
+        if freeB - freeA < 80:
+            continue
+        best = None
+        for k in range(1, len(T) + 1):
+            m = T[-k:]
+            hm = m[-1]['y1'] - m[0]['y0']
+            newB = hm + ((eb[0]['rec']['ug'] + usedB) if eb else 0)
+            if tb + newB > BOT - 2:
+                break
+            prevA = ea[ea.index(m[0]) - 1]['y1']
+            sc = abs((BOT - prevA) - (BOT - tb - newB))
+            if best is None or sc < best[0]:
+                best = (sc, m[0]['rec']['uid'])
+        if best and best[0] < abs(freeA - freeB) - 30:
+            mv.append(best[1])
+    return mv
+
+
+def spread(log, top_of, mode):
+    """단 아래 여백이 남으면 단위 사이 간격을 넓혀 '사이 간격 = 남은 여백'이 되게 → {uid: 더할 간격}"""
+    order, cols = columns(log)
+    ex = {}
+    for ck in order:
+        es = cols[ck]
+        if not es or not es[-1]['end']:
+            continue
+        exp = [en for en in es if en['start'] and not en['top'] and en['rec']['g0'] is not None]
+        if not exp:
+            continue
+        free = BOT - es[-1]['y1'] - 1.0
+        if free <= 1:
+            continue
+        gs = [en['rec']['g0'] for en in exp]
+        G = (sum(gs) + free) / (len(gs) + 1)
+        for _ in range(5):          # 이미 G보다 큰 간격은 그대로
+            keep = [g for g in gs if g > G]
+            G = (sum(g for g in gs if g <= G) + free) / (len(gs) - len(keep) + 1)
+        for en, g in zip(exp, gs):
+            if G > g:
+                ex[en['rec']['uid']] = ex.get(en['rec']['uid'], 0) + G - g
+    return ex
 
 
 MODE = 'q'
@@ -574,67 +817,114 @@ def footer(doc):
         text(p, x0 + bw - 3.2, y0 + bh - 2.2, str(total), 'mj', 8.4, align='r')
 
 
+def issue_ops(it):
+    """회 하나의 배치 순서: [('u', 방식, kind, 블록, 간격) | ('col',) ]"""
+    ops = []
+    n = 1
+    if MODE == 'a':
+        allans = []; plan = []
+        for sec in [it['grammar'], [it['reading']], it['lit']]:
+            for x in sec:
+                us, n, an = hunit_blocks(x['exam'], x['kind'], rng=x.get('rng'), no=x.get('no'), num0=n)
+                allans += an; plan.append(us)
+        ops.append(('u', 'h', 'q', [quick_table(allans)], 0))
+        for us in plan:
+            for j, (kind, bl) in enumerate(us):
+                ops.append(('u', 'h', kind, bl, 16 if j == 0 else 11))
+        return ops
+    # 첫 쪽 = 문법만: 지문 있으면 왼쪽 단 지문·오른쪽 단 두 문항, 없으면 왼쪽 1번·오른쪽 2번
+    gr = it['grammar']
+    if gr[0]['kind'] == 'set':
+        us, n = unit_blocks(gr[0]['exam'], 'set', rng=gr[0]['rng'], num0=n)
+        parts = [[us[0]], us[1:]]
+    else:
+        parts = []
+        for x in gr:
+            us, n = unit_blocks(x['exam'], 'q', no=x['no'], num0=n)
+            parts.append(us)
+    for c, part in enumerate(parts):
+        # 한 단에 다 안 들어가면(13회 오른쪽 단 등) 그 단만 조금 줄인다
+        need = sum(sum(b.h + b.gap for b in bl) - bl[0].gap + (14 if j else 0) for j, (_, bl) in enumerate(part))
+        if need > BOT - TOP1:
+            fixed = 14 * (len(part) - 1)          # 문항 사이 띄움은 그대로
+            sc = (BOT - TOP1 - 3 - fixed) / (need - fixed)
+            print(f'  * {it["no"]}회 첫 쪽 {"오른" if c else "왼"}쪽 단 {sc:.0%}로 줄임')
+            for _, bl in part:
+                for b in bl:
+                    b.h *= sc; b.gap *= sc
+                    if isinstance(b, Strip):
+                        b.k *= sc
+        if c == 1:
+            ops.append(('col',))
+        for j, (kind, bl) in enumerate(part):
+            ops.append(('u', 'q', kind, bl, 0 if j == 0 else 14))
+    ops.append(('page',))
+    for sec in [[it['reading']], it['lit']]:
+        for x in sec:
+            us, n = unit_blocks(x['exam'], 'set', rng=x['rng'], num0=n)
+            for j, (kind, bl) in enumerate(us):
+                ug = 16 if j == 0 else (14 if kind == 'q' and us[j - 1][0] == 'passage' else 13)
+                ops.append(('u', 'q', kind, bl, ug))
+    return ops
+
+
+def run_ops(L, it, ops):
+    L.issue = it['no']
+    L.uid = 0; L.log = []
+    L.new_page(True, it['no'])
+    p0 = L.npage
+    for op in ops:
+        if op[0] == 'col':
+            if L.col == 0:
+                L.next_col()
+            else:
+                print('  !! 문법이 왼쪽 단을 넘침', it['no'])
+        elif op[0] == 'page':
+            if L.npage != p0:
+                print('  !! 문법이 첫 쪽을 넘침', it['no'])
+            L.new_page(False, it['no'])
+        else:
+            _, how, kind, bl, ug = op
+            (L.place_h if how == 'h' else L.place_unit)(kind, bl, ug)
+    L.rec = None
+    return [(r['uid'], [sg[0] for sg in r['segs']]) for r in L.log]
+
+
+def plan_issue(it, ops):
+    """미리 놓아 보기 → 빽빽한 단 풀기(문제지) → 단 아래 여백만큼 사이 간격 넓히기"""
+    top_of = lambda ck: TOP1 if ck[0] == 1 else TOP
+    force = set()
+    for _ in range(4):
+        D = Layout(None, dry=True); D.force = set(force)
+        run_ops(D, it, ops)
+        mv = rebalance(D.log, top_of) if MODE == 'q' else []
+        mv = [m for m in mv if m not in force]
+        if not mv:
+            break
+        force |= set(mv)
+    ex = spread(D.log, top_of, MODE)
+    D2 = Layout(None, dry=True); D2.force = set(force); D2.extra = ex
+    want = run_ops(D2, it, ops)
+    return force, ex, want
+
+
 def build(issues, out, lo=1, hi=48):
     doc = fitz.open()
     L = Layout(doc)
     for it in issues:
         if not lo <= it['no'] <= hi:
             continue
-        L.issue = it['no']
-        L.new_page(True, it['no'])
-        it['_start'] = len(doc)
-        n = 1
-        if MODE == 'a':
-            allans = []; plan = []
-            for sec in [it['grammar'], [it['reading']], it['lit']]:
-                for x in sec:
-                    us, n, an = hunit_blocks(x['exam'], x['kind'], rng=x.get('rng'), no=x.get('no'), num0=n)
-                    allans += an; plan.append(us)
-            qt = quick_table(allans)
-            L.place_unit_a('q', [qt], 0)
-            for us in plan:
-                for j, (kind, bl) in enumerate(us):
-                    L.place_unit_a(kind, bl, 14 if j == 0 else 9)
-            it['_pages'] = len(doc)
-            continue
-        # 첫 쪽 = 문법만: 지문 있으면 왼쪽 단 지문·오른쪽 단 두 문항, 없으면 왼쪽 1번·오른쪽 2번
-        gr = it['grammar']
-        if gr[0]['kind'] == 'set':
-            us, n = unit_blocks(gr[0]['exam'], 'set', rng=gr[0]['rng'], num0=n)
-            parts = [[us[0]], us[1:]]
-        else:
-            parts = []
-            for x in gr:
-                us, n = unit_blocks(x['exam'], 'q', no=x['no'], num0=n)
-                parts.append(us)
-        for c, part in enumerate(parts):
-            # 한 단에 다 안 들어가면(13회 오른쪽 단 등) 그 단만 조금 줄인다
-            need = sum(sum(b.h + b.gap for b in bl) - bl[0].gap + (14 if j else 0) for j, (_, bl) in enumerate(part))
-            if need > BOT - TOP1:
-                fixed = 14 * (len(part) - 1)          # 문항 사이 띄움은 그대로
-                sc = (BOT - TOP1 - 3 - fixed) / (need - fixed)
-                print(f'  * {it["no"]}회 첫 쪽 {"오른" if c else "왼"}쪽 단 {sc:.0%}로 줄임')
-                for _, bl in part:
-                    for b in bl:
-                        b.h *= sc; b.gap *= sc
-                        if isinstance(b, Strip):
-                            b.k *= sc
-            if c == 1:
-                if L.col == 0:
-                    L.next_col()
-                else:
-                    print('  !! 문법이 왼쪽 단을 넘침', it['no'])
-            for j, (kind, bl) in enumerate(part):
-                L.place_unit(kind, bl, 0 if j == 0 else 14)
-        if len(doc) != it['_start']:
-            print('  !! 문법이 첫 쪽을 넘침', it['no'])
-        L.new_page(False, it['no'])
-        for sec in [[it['reading']], it['lit']]:
-            for x in sec:
-                us, n = unit_blocks(x['exam'], 'set', rng=x['rng'], num0=n)
-                for j, (kind, bl) in enumerate(us):
-                    ug = 16 if j == 0 else (14 if kind == 'q' and us[j - 1][0] == 'passage' else 13)
-                    L.place_unit(kind, bl, ug)
+        ops = issue_ops(it)
+        force, ex, want = plan_issue(it, ops)
+        L.force, L.extra = force, ex
+        base = L.npage
+        it['_start'] = len(doc) + 1
+        got = run_ops(L, it, ops)
+        got = [(u, [(ck[0] - base, ck[1]) for ck in cs]) for u, cs in got]
+        if got != want:
+            print('  !! 계획과 다른 배치', it['no'])
+        if force:
+            print(f'  {it["no"]}회: 문항 {len(force)}곳 다음 단으로 옮김')
         it['_pages'] = len(doc)
     footer(doc)
     front = fitz.open()
