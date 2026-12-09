@@ -3,6 +3,8 @@
 import sys, json, os, fitz
 from trim import trimmed, prepare
 import hset
+import reflow
+import re
 
 H0 = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(H0)
@@ -64,6 +66,35 @@ def text(page, x, y, s, f='sq', size=9, color=(0, 0, 0), align='l', spacing=0):
         tw.append((x, y), s, font=F, fontsize=size)
     tw.write_text(page)
     return w
+
+
+_XR, _REG = {}, set()
+
+
+def chunk_ops(page, td, tp, items):
+    """원본 쪽(td[tp]) 조각 여러 개를 한 XObject로 그린다(조각마다 잘림 상자 + 옮김). show_pdf_page를 조각마다
+    부르면 너무 느려서, 원본 쪽 XObject는 한 번만 만들고 내용 흐름에 직접 쓴다. items = [(원본 Rect, 놓을 Rect, 배율)]"""
+    doc = page.parent
+    key = (id(doc), id(td), tp)
+    if key not in _XR:
+        _XR[key] = page.show_pdf_page(fitz.Rect(0, 0, .5, .5), td, tp, clip=fitz.Rect(0, 0, .01, .01))
+    xr = _XR[key]
+    nm = f'RF{xr}'
+    if (id(doc), page.number, xr) not in _REG:
+        res = doc.xref_get_key(page.xref, 'Resources')
+        if res[0] == 'xref':
+            doc.xref_set_key(int(res[1].split()[0]), 'XObject/' + nm, f'{xr} 0 R')
+        else:
+            doc.xref_set_key(page.xref, 'Resources/XObject/' + nm, f'{xr} 0 R')
+        _REG.add((id(doc), page.number, xr))
+    SH = td[tp].mediabox.height
+    PHp = page.mediabox.height
+    ops = []
+    for rc, D, k in items:
+        e = D.x0 - k * rc.x0
+        f = PHp - D.y0 - k * SH + k * rc.y0
+        ops.append(f'q {D.x0:.3f} {PHp - D.y1:.3f} {D.width:.3f} {D.height:.3f} re W n {k:.5f} 0 0 {k:.5f} {e:.3f} {f:.3f} cm /{nm} Do Q')
+    fitz.TOOLS._insert_contents(page, ('\n'.join(ops) + '\n').encode(), 1)
 
 
 _HL = {}
@@ -146,6 +177,8 @@ class Strip:
         self.numbox, self.newno = numbox, newno
         self.gap = gapbefore
         self.t = s.get('t', '')
+        self.hl = s.get('hl')
+        self.bridges = []
         self.chunks = None          # 발문 줄바꿈 다듬기(stemfix): 낱말 조각을 옮겨 그림
         self.link = s.get('link')
         self.fr = s.get('fr')
@@ -167,10 +200,12 @@ class Strip:
         for v in self.vs:
             x, a, b, w, col = v
             h = [y for y, x0, x1 in hs if x0 - 1.5 <= x <= x1 + 1.5]
+            # 원본 세로선이 가로선 너머로 실제로 이어지면(표의 행 구분선) 자르지 않는다
+            real = lambda y0, y1: any(abs(vx - x) < 1.0 and vy0 <= y0 and vy1 >= y1 for vx, vy0, vy1 in vlines(d, self.p))
             if h:
-                if a <= self.clip.y0 + .8 and b > max(h) + .3:          # 상자 아랫선 → 아래로 삐져나온 부분 자름
+                if a <= self.clip.y0 + .8 and b > max(h) + .3 and not real(max(h) + .8, max(h) + 1.6):   # 상자 아랫선
                     b = max(h) + w / 2
-                elif b >= self.clip.y1 - .8 and a < min(h) - .3:        # 상자 윗선 → 위로 삐져나온 부분 자름
+                elif b >= self.clip.y1 - .8 and a < min(h) - .3 and not real(min(h) - 1.6, min(h) - .8):  # 상자 윗선
                     a = min(h) - w / 2
             out.append([x, a, b, w, col])
         return out
@@ -205,13 +240,21 @@ class Strip:
         d, _ = src(self.e)
         r = fitz.Rect(x, y, x + self.clip.width * self.k, y + self.h)
         if self.chunks is not None:
-            if self.chunks:
-                DRAWN.append((page.number, x, y))
             k = self.k
+            groups = {}
             for p, rc, dest, dy, srcs in self.chunks:
-                td, tp = trimmed(d, p, srcs.clip)
-                X0 = x + (dest - self.clip.x0) * k
-                page.show_pdf_page(fitz.Rect(X0, y + dy * k, X0 + rc.width * k, y + dy * k + rc.height * k), td, tp, clip=rc)
+                groups.setdefault(id(srcs), (srcs, []))[1].append((rc, dest, dy))
+            for srcs, its in groups.values():
+                sd, _ = src(srcs.e)
+                td, tp = trimmed(sd, srcs.p, srcs.clip)
+                items = []
+                for rc, dest, dy in its:
+                    X0 = x + (dest - self.clip.x0) * k
+                    items.append((rc, fitz.Rect(X0, y + dy * k, X0 + rc.width * k, y + dy * k + rc.height * k), k))
+                chunk_ops(page, td, tp, items)
+            for x0, x1, yd, w in self.bridges:      # 줄이 바뀌어 한 줄에 모인 밑줄 사이 잇기
+                page.draw_line((x + (x0 - self.clip.x0) * k, y + yd * k), (x + (x1 - self.clip.x0) * k, y + yd * k),
+                               color=(0, 0, 0), width=w * k)
         else:
             td, tp = trimmed(d, self.p, self.clip)
             page.show_pdf_page(r, td, tp, clip=self.clip)
@@ -544,6 +587,7 @@ class Gen:
 
 
 STEMFIX = []
+REFLOW = []
 DRAWN = []          # 점검용: 조각을 옮겨 그린 띠 자리
 
 
@@ -618,12 +662,14 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         rest = head['text'].split(']', 1)[1].strip()
         hs = f'[{new_a}∼{new_b}] {rest}'
         blk = [tagline(0), Gen(fs * 1.55, lambda p, x, y: text(p, x, y + fs * 1.05, hs, 'mj', fs), 0)]
-        blk += strips(psg, 2)
+        pb = strips(psg, 2)
+        REFLOW.append(reflow.reflow_blocks(d, pb, Strip))
+        blk += pb
         out.append(('passage', blk))
         for q in qs:
             sb = strips(q, 0)
             sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
-            fix_stem(d, sb)
+            REFLOW.append(reflow.reflow_blocks(d, sb, Strip))
             out.append(('q', sb)); n += 1
         for _, bl in out:
             for b in bl:
@@ -633,7 +679,7 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         q = [x for x in us if x['kind'] == 'q' and x['no'] == no][0]
         sb = strips(q, 0)
         sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
-        fix_stem(d, sb)
+        REFLOW.append(reflow.reflow_blocks(d, sb, Strip))
         out.append(('q', [tagline(0)] + sb)); n += 1
     return out, n
 
@@ -1141,6 +1187,18 @@ def plan_issue(it, ops):
     return force, ex, want
 
 
+def bad_xobjects(d):
+    """쪽 Resources의 XObject 가운데 Form·Image가 아닌 것(깨진 참조) 수"""
+    n = 0
+    for pg in d:
+        r = d.xref_get_key(pg.xref, 'Resources')
+        xo = d.xref_get_key(int(r[1].split()[0]), 'XObject') if r[0] == 'xref' else d.xref_get_key(pg.xref, 'Resources/XObject')
+        for m in re.finditer(r'/(\S+?) (\d+) 0 R', xo[1]):
+            if d.xref_get_key(int(m.group(2)), 'Subtype')[1] not in ('/Form', '/Image'):
+                n += 1
+    return n
+
+
 def build(issues, out, lo=1, hi=48):
     doc = fitz.open()
     L = Layout(doc)
@@ -1184,8 +1242,13 @@ def build(issues, out, lo=1, hi=48):
     footer(doc, OFF)
     if memos:
         print('  메모 쪽', memos)
-    if STEMFIX:
-        print('  발문 줄바꿈 다듬음', len(STEMFIX))
+    if REFLOW:
+        print('  낱말 단위로 다시 흘린 문단', sum(REFLOW), '/ 못 고친 문단', len(reflow.FAILS))
+        if os.environ.get('RFDEBUG'):
+            for f in reflow.FAILS:
+                print('   ', f)
+            for f in reflow.CSP:
+                print('    자간', f)
     front = fitz.open()
     if cv:
         front.insert_pdf(cv)
@@ -1194,7 +1257,21 @@ def build(issues, out, lo=1, hi=48):
         print('  !! 앞쪽 수가 다름', len(front), OFF)
     doc.insert_pdf(front, start_at=0)
     doc.subset_fonts()
-    doc.save(out, garbage=3, deflate=True)
+    # MuPDF가 객체 번호를 다시 매기며(garbage≥2) XObject 참조를 엉뚱한 객체로 잇는 경우가 있어
+    # 번호 그대로(garbage=1) 먼저 저장하고, 다시 매긴 판이 깨끗할 때만 그것으로 바꾼다
+    doc.save(out, garbage=1, deflate=True)
+    nb0 = bad_xobjects(fitz.open(out))
+    d2 = fitz.open(out)
+    d2.save(out + '.g3', garbage=3, deflate=True)
+    d2.close()
+    nb = bad_xobjects(fitz.open(out + '.g3'))
+    if nb == 0:
+        os.replace(out + '.g3', out)
+    else:
+        os.remove(out + '.g3')
+        print('  * 번호 그대로 저장(다시 매기면 엉키는 참조 %d개)' % nb)
+    if nb0:
+        print('  !! 깨진 XObject 참조', nb0)
     print('ok', out, len(doc), 'pages', os.path.getsize(out) // 1024, 'KB')
 
 
