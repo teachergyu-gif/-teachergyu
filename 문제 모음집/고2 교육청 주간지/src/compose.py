@@ -57,6 +57,43 @@ def text(page, x, y, s, f='sq', size=9, color=(0, 0, 0), align='l', spacing=0):
     return w
 
 
+_HL = {}
+_NB = {}
+
+
+def hlines(d, p):
+    """원본 쪽의 가로선 [(y, x0, x1)]"""
+    k = (id(d), p)
+    if k not in _HL:
+        out = []
+        for dr in d[p].get_drawings():
+            for it in dr['items']:
+                if it[0] == 'l' and abs(it[1].y - it[2].y) < .3 and abs(it[1].x - it[2].x) > 15:
+                    out.append(((it[1].y + it[2].y) / 2, min(it[1].x, it[2].x), max(it[1].x, it[2].x)))
+                elif it[0] == 're' and it[1].height < 1.2 and it[1].width > 15:
+                    out.append(((it[1].y0 + it[1].y1) / 2, it[1].x0, it[1].x1))
+        _HL[k] = out
+    return _HL[k]
+
+
+def numbox_right(d, p, nb):
+    """문항 번호를 지울 흰 상자의 오른끝: 번호 끝 '.'의 실제 잉크 끝(뒤 글자·상자 선을 덮지 않게)"""
+    k = (id(d), p, tuple(nb))
+    if k not in _NB:
+        r = nb[2] + .8
+        try:
+            rd = d[p].get_text('rawdict', clip=fitz.Rect(nb[0] - 1, nb[1] - 1, nb[2] + 1, nb[3] + 1))
+            cs = [c for b in rd['blocks'] for l in b.get('lines', []) for sp in l['spans'] for c in sp['chars']]
+            dots = [c for c in cs if c['c'] == '.']
+            if dots:
+                c = dots[-1]
+                r = min(r, c['bbox'][0] + (c['bbox'][3] - c['bbox'][1]) * .36)
+        except Exception:
+            pass
+        _NB[k] = r
+    return _NB[k]
+
+
 class Strip:
     """원본 띠 하나 → 배치 블록"""
     def __init__(self, e, s, numbox=None, newno=None, gapbefore=0):
@@ -70,8 +107,27 @@ class Strip:
         self.link = s.get('link')
         self.fr = s.get('fr')
         self.vs = [v for v in (s.get('vs') or []) if self.clip.x0 - .5 <= v[0] <= self.clip.x1 + .5]
+        if s.get('hl') and self.vs:
+            self.vs = self._clamp_vs(d, s)
         self.refs = s.get('refs') or []
         self.renum = {}
+        self.sh = 0.0
+        self.wx1 = numbox_right(d, self.p, numbox) if numbox else None
+
+    def _clamp_vs(self, d, s):
+        """글자 없는 가로선 띠: 세로선이 상자 가로선 너머로 삐져나오지 않게 가로선에서 끊는다"""
+        hs = [h for h in hlines(d, self.p) if self.clip.y0 - .5 <= h[0] <= self.clip.y1 + .5]
+        out = []
+        for v in self.vs:
+            x, a, b, w, col = v
+            h = [y for y, x0, x1 in hs if x0 - 1.5 <= x <= x1 + 1.5]
+            if h:
+                if a <= self.clip.y0 + .8 and b > max(h) + .3:          # 상자 아랫선 → 아래로 삐져나온 부분 자름
+                    b = max(h) + w / 2
+                elif b >= self.clip.y1 - .8 and a < min(h) - .3:        # 상자 윗선 → 위로 삐져나온 부분 자름
+                    a = min(h) - w / 2
+            out.append([x, a, b, w, col])
+        return out
 
     def xs(self, x):
         return [x + (sx - self.clip.x0) * self.k for sx in (self.fr or [])]
@@ -107,7 +163,8 @@ class Strip:
             b = self.numbox; k = self.k
             bx0 = x + (b[0] - self.clip.x0) * k; by0 = y + (b[1] - self.clip.y0) * k
             bx1 = x + (b[2] - self.clip.x0) * k; by1 = y + (b[3] - self.clip.y0) * k
-            page.draw_rect(fitz.Rect(bx0 - .6, by0 - .4, bx1 + .8, by1 + .4), color=None, fill=(1, 1, 1))
+            wx1 = x + (self.wx1 - self.clip.x0) * k
+            page.draw_rect(fitz.Rect(bx0 - .6, by0 - .4, wx1, by1 + .4), color=None, fill=(1, 1, 1))
             fs = (by1 - by0) * 1.0
             text(page, bx0, by1 - fs * .17, f'{self.newno}.', 'mjeb', fs)
 
@@ -474,6 +531,7 @@ class Layout:
         self.last = None          # 이 단에서 바로 앞에 놓은 원본 띠(세로선 잇기용)
         self.force, self.extra = set(), {}
         self.uid = 0; self.log = []; self.rec = None
+        self.off = 0              # 앞쪽(표지·차례) 쪽수: 쪽 번호에 포함
 
     def new_page(self, first=False, issue=None):
         self.npage += 1
@@ -482,7 +540,7 @@ class Layout:
         else:
             p = self.doc.new_page(width=PW, height=PH)
             self.pages.append(p)
-            header(p, len(self.doc), first, issue)
+            header(p, len(self.doc) + self.off, first, issue)
         self.page, self.col, self.first = p, 0, first
         self.y = TOP1 if first else TOP
         self.top = self.y
@@ -529,31 +587,32 @@ class Layout:
                     self.rec['g0'] = None if top else gap
             else:
                 self.rec['segs'][-1][2] = self.y + b.h
+        if isinstance(b, Strip):
+            b.sh = 0.0
+            if b.vs and self.last is not None:
+                # 앞 띠와 같은 상자(옆선이 이어지는 것)면 옆선 자리를 앞 띠에 맞춘다(원본 단이 바뀌면 0.4pt쯤 어긋남)
+                pv, py = self.last
+                bot = [d2 + pv.sh for d2, _, _ in pv.segs(1)]
+                ds = [min(bot, key=lambda t: abs(t - dx)) - dx for dx, _, _ in b.segs(0) if bot]
+                ds = [t for t in ds if abs(t) < 1.2]
+                if ds:
+                    b.sh = sum(ds) / len(ds)
         if not self.dry:
-            b.draw(self.page, self.x, self.y)
+            b.draw(self.page, self.x + (b.sh if isinstance(b, Strip) else 0), self.y)
             # 앞 띠와 사이(원본에서 잘라 낸 빈칸·띄운 간격)에 상자 옆선을 잇는다
             if isinstance(b, Strip) and b.vs and self.last is not None:
                 pv, py = self.last
                 if self.y - py > .05:
                     for dx, w, col in b.segs(0):
-                        if any(abs(dx - dx2) < 1.2 for dx2, _, _ in pv.segs(1)):
-                            self.page.draw_line((self.x + dx, py - .1), (self.x + dx, self.y + .1), color=col, width=w)
+                        if any(abs(dx + b.sh - dx2 - pv.sh) < 1.2 for dx2, _, _ in pv.segs(1)):
+                            X = self.x + dx + b.sh
+                            self.page.draw_line((X, py - .1), (X, self.y + .1), color=col, width=w)
         self.y += b.h
         self.last = (b, self.y) if isinstance(b, Strip) and not isinstance(b, HStrip) else None
 
     def line(self, *a, **k):
         if not self.dry:
             self.page.draw_line(*a, **k)
-
-    def box_edges(self, prev, b):
-        """단을 넘길 때 상자를 닫고 열 선: 앞 띠 아래끝과 다음 띠 위끝에 같이 닿는 세로선이 둘 이상이면 그 양 끝"""
-        if not (isinstance(prev, Strip) and isinstance(b, Strip)) or isinstance(b, HStrip):
-            return None
-        bot = prev.segs(1); top = b.segs(0)
-        xs = [dx for dx, _, _ in top if any(abs(dx - d2) < 1.2 for d2, _, _ in bot)]
-        if len(xs) < 2:
-            return None
-        return min(xs), max(xs), max(w for _, w, _ in top)
 
     def place_h(self, kind, blocks, ugap):
         """해설 배치(새로 조판한 줄 단위): 단에 다 들어가면 통째로, 작은 해설(단의 62% 이하)은 다음 단으로,
@@ -601,9 +660,8 @@ class Layout:
                 self.put(b, ugap if t == 0 else b.gap)
             return
         # 나눠야 하는 것(긴 지문·단보다 긴 문항): 세로선으로 이어진 작은 묶음은 통째로 옮기고,
-        # 큰 묶음(상자 지문)은 나누되 자른 곳에 상자 선을 닫고 연다
+        # 큰 묶음(상자 지문)은 나누되 자른 곳은 열어 둔다(다음 단으로 이어지는 느낌)
         i, n = 0, len(blocks)
-        prev = None
         while i < n:
             j = i + 1
             while j < n and blocks[j].link:
@@ -616,19 +674,9 @@ class Layout:
                 b = blocks[t]
                 g = ugap if t == 0 else b.gap
                 if not self.at_top() and self.room() < b.h + g:
-                    ed = self.box_edges(prev, b)
-                    if ed:
-                        x0, x1, w = ed
-                        self.line((self.x + x0, self.y), (self.x + x1, self.y), color=(0, 0, 0), width=w)
+                    # 지문 상자가 다음 단으로 이어지면 닫는 선·여는 선을 긋지 않는다(이어지는 느낌)
                     self.next_col()
-                    if ed:   # 원본 쪽 흰 바탕이 덮지 않도록 띠를 그린 뒤에 윗선
-                        y = self.y
-                        self.put(b, g)
-                        self.line((self.x + x0, y + .2), (self.x + x1, y + .2), color=(0, 0, 0), width=w)
-                        prev = b
-                        continue
                 self.put(b, g)
-                prev = b
             i = j
 
 
@@ -775,7 +823,7 @@ def quick_table(allans):
     return Gen(h, fn, 0)
 
 
-def header(p, pno, first, issue):
+def header(p, pno, first, issue, divider=True):
     if first:
         text(p, PW / 2, 44, f'고2 교육청 기출 주간지', 'sqb', 12.5, NAVY, 'c')
         text(p, PW / 2, 76, '국어 영역' if MODE == 'q' else '정답 및 해설', 'sqeb', 25, (0, 0, 0), 'c')
@@ -800,12 +848,24 @@ def header(p, pno, first, issue):
         text(p, bx.x0 + 25, 40, '이재규T', 'sqeb', 10, (0, 0, 0), 'c')
         p.draw_line((ML, 51), (PW - ML, 51), color=(0, 0, 0), width=1.2)
     # 단 구분선
-    top = (TOP1 if first else TOP) - 4
-    p.draw_line((PW / 2, top), (PW / 2, BOT + 2), color=(0, 0, 0), width=.45)
+    if divider:
+        top = (TOP1 if first else TOP) - 4
+        p.draw_line((PW / 2, top), (PW / 2, BOT + 2), color=(0, 0, 0), width=.45)
 
 
-def footer(doc):
-    total = len(doc)
+def memo_page(doc, pno, issue):
+    """메모 쪽(다음 회가 짝수 쪽에서 시작하도록 끼우는 쪽): 본문 자리 전체에 MEMO 글상자"""
+    p = doc.new_page(width=PW, height=PH)
+    header(p, pno, False, issue, divider=False)
+    r = fitz.Rect(ML + 2, TOP + 10, PW - ML - 2, BOT - 6)
+    p.draw_rect(r, color=NAVY, width=1.0, radius=.015)
+    tab = fitz.Rect(r.x0 + 16, r.y0 - 9, r.x0 + 86, r.y0 + 9)
+    p.draw_rect(tab, color=NAVY, fill=NAVY, radius=.5)
+    text(p, tab.x0 + tab.width / 2, tab.y0 + 12.6, 'MEMO', 'sqeb', 10, (1, 1, 1), 'c', spacing=1.5)
+
+
+def footer(doc, off=0):
+    total = len(doc) + off
     for i, p in enumerate(doc):
         if p.number == 0 and getattr(doc, '_cover', False):
             continue
@@ -813,7 +873,7 @@ def footer(doc):
         x0, y0 = PW / 2 - bw / 2, 806
         p.draw_rect(fitz.Rect(x0, y0, x0 + bw, y0 + bh), color=(0, 0, 0), width=.6)
         p.draw_line((x0, y0 + bh), (x0 + bw, y0), color=(0, 0, 0), width=.4)
-        text(p, x0 + 3.2, y0 + 7.6, str(i + 1), 'mj', 8.4)
+        text(p, x0 + 3.2, y0 + 7.6, str(i + 1 + off), 'mj', 8.4)
         text(p, x0 + bw - 3.2, y0 + bh - 2.2, str(total), 'mj', 8.4, align='r')
 
 
@@ -893,15 +953,25 @@ def run_ops(L, it, ops):
 def plan_issue(it, ops):
     """미리 놓아 보기 → 빽빽한 단 풀기(문제지) → 단 아래 여백만큼 사이 간격 넓히기"""
     top_of = lambda ck: TOP1 if ck[0] == 1 else TOP
-    force = set()
-    for _ in range(4):
+
+    def dry(force):
         D = Layout(None, dry=True); D.force = set(force)
         run_ops(D, it, ops)
+        return D, D.npage
+
+    force = set()
+    D, np0 = dry(force)
+    for _ in range(6):
         mv = rebalance(D.log, top_of) if MODE == 'q' else []
         mv = [m for m in mv if m not in force]
-        if not mv:
+        ok = None
+        for m in mv:                      # 하나씩 옮겨 보고, 쪽 수가 늘지 않는 것만 받아들인다
+            D2, np2 = dry(force | {m})
+            if np2 <= np0:
+                ok = (m, D2); break
+        if not ok:
             break
-        force |= set(mv)
+        force.add(ok[0]); D = ok[1]
     ex = spread(D.log, top_of, MODE)
     D2 = Layout(None, dry=True); D2.force = set(force); D2.extra = ex
     want = run_ops(D2, it, ops)
@@ -911,14 +981,23 @@ def plan_issue(it, ops):
 def build(issues, out, lo=1, hi=48):
     doc = fitz.open()
     L = Layout(doc)
+    cv = fitz.open(os.environ['COVER']) if os.environ.get('COVER') else None
+    sel = [it for it in issues if lo <= it['no'] <= hi]
+    # 문제지: 표지·차례도 쪽수에 넣고, 1회는 그 다음 쪽부터, 2회부터는 늘 짝수 쪽에서 시작(남는 홀수 쪽은 메모 쪽)
+    OFF = ((len(cv) if cv else 0) + (len(sel) + 47) // 48) if MODE == 'q' else 0
+    L.off = OFF
+    memos = 0
     for it in issues:
         if not lo <= it['no'] <= hi:
             continue
+        if MODE == 'q' and len(doc) and (len(doc) + OFF + 1) % 2 == 1:
+            memo_page(doc, len(doc) + OFF + 1, it['no'] - 1)
+            L.npage += 1; memos += 1
         ops = issue_ops(it)
         force, ex, want = plan_issue(it, ops)
         L.force, L.extra = force, ex
         base = L.npage
-        it['_start'] = len(doc) + 1
+        it['_start'] = len(doc) + 1 + OFF
         got = run_ops(L, it, ops)
         got = [(u, [(ck[0] - base, ck[1]) for ck in cs]) for u, cs in got]
         if got != want:
@@ -926,12 +1005,15 @@ def build(issues, out, lo=1, hi=48):
         if force:
             print(f'  {it["no"]}회: 문항 {len(force)}곳 다음 단으로 옮김')
         it['_pages'] = len(doc)
-    footer(doc)
+    footer(doc, OFF)
+    if memos:
+        print('  메모 쪽', memos)
     front = fitz.open()
-    cv = fitz.open(os.environ['COVER']) if os.environ.get('COVER') else None
     if cv:
         front.insert_pdf(cv)
-    toc(front, [it for it in issues if lo <= it['no'] <= hi])
+    toc(front, sel)
+    if MODE == 'q' and len(front) != OFF:
+        print('  !! 앞쪽 수가 다름', len(front), OFF)
     doc.insert_pdf(front, start_at=0)
     doc.subset_fonts()
     doc.save(out, garbage=3, deflate=True)
