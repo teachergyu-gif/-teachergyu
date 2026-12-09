@@ -438,7 +438,9 @@ def hunit_blocks(e, kind, rng=None, no=None, num0=1):
         if intro and a >= 16:
             blk = introblocks(intro[-1], new_a, new_b)
             if blk:
-                blk.append(Gen(3.5, lambda p, x, y: None, 0))
+                sp = Gen(3.5, lambda p, x, y: None, 0)
+                sp.intro_end = True          # 출전·개관 끝(단보다 긴 해설만 여기서 나눔)
+                blk.append(sp)
         for i, q in enumerate(qs):
             out.append(('q', (blk if i == 0 else []) + qblocks(q, n))); n += 1
     else:
@@ -615,21 +617,40 @@ class Layout:
             self.page.draw_line(*a, **k)
 
     def place_h(self, kind, blocks, ugap):
-        """해설 배치(새로 조판한 줄 단위): 단에 다 들어가면 통째로, 작은 해설(단의 62% 이하)은 다음 단으로,
-        큰 해설은 나누되 첫 부분은 머리 + 본문 3줄 이상, 넘어가는 끝은 2줄 이상"""
+        """해설 배치(새로 조판한 줄 단위): 해설 하나(출전·개관이 붙은 것은 출전부터)는 나누지 않는다.
+        이 단에 다 안 들어가면 통째로 다음 단으로. 단 하나보다 긴 것만 나누되 끝 줄 하나만 넘어가지 않게"""
         ugap = self.begin(kind, ugap)
         self.last = None
-        colh = BOT - TOP
         hh = [b.h + (ugap if i == 0 else b.gap) for i, b in enumerate(blocks)]
         total = sum(hh)
-        if not self.at_top() and self.room() < total:
-            if total <= colh * .62 and self.room() < colh * .3:
+        full = BOT - TOP
+        k = next((j for j, b in enumerate(blocks) if getattr(b, 'intro_end', False)), None)
+        lines = [b for b in blocks if isinstance(b, Gen) and abs(b.h - hset.LH) < .01]
+        if full < total and (k is None or sum(hh[k + 1:]) > full) and lines and \
+                (total - full + 1) / len(lines) <= hset.LH * .07:
+            # 단보다 조금(줄 간격 7% 안쪽) 긴 해설: 줄 간격을 살짝 줄여 한 단에 넣는다
+            d = (total - full + 1) / len(lines)
+            for b in lines:
+                b.h -= d
+            hh = [b.h + (ugap if i == 0 else b.gap) for i, b in enumerate(blocks)]
+            total = sum(hh)
+        if total > full and k is not None and sum(hh[k + 1:]) <= full:
+            # 출전·개관 + 해설이 단 하나보다 길면: 출전·개관은 이 단 끝(안 들어가면 다음 단), 해설은 통째로 다음 단
+            if not self.at_top() and self.room() < sum(hh[:k + 1]):
                 self.next_col()
-            else:
-                k0 = next((i for i, b in enumerate(blocks) if getattr(b, 'h', 0) == hset.LH and i > 1), 0)
-                first = sum(hh[:min(len(hh), k0 + 4)])
-                if self.room() < first:
-                    self.next_col()
+            for j in range(k + 1):
+                self.put(blocks[j], ugap if j == 0 else blocks[j].gap)
+            self.next_col()
+            self.rec['isplit'] = True
+            for j in range(k + 1, len(blocks)):
+                self.put(blocks[j], blocks[j].gap)
+            return
+        if not self.at_top() and self.room() < total:
+            self.next_col()
+        while self.room() < total <= full and self.top != TOP:     # 회 첫 쪽(머리 아래라 단이 짧음)에 안 들어가면 다음 쪽
+            self.next_col()
+        if total > self.room() + .5 and not self.dry:
+            print('  * 단보다 긴 해설이라 나눔', self.issue, self.npage, round(total - self.room()), 'pt')
         i, n = 0, len(blocks)
         while i < n:
             b = blocks[i]
@@ -692,13 +713,13 @@ def columns(log):
 def rebalance(log, top_of):
     """빽빽한 단 바로 뒤 단이 많이 비면 앞 단 끝 문항을 뒤 단으로 옮긴다 → 옮길 첫 문항 uid 목록"""
     order, cols = columns(log)
-    if order:
-        lastk = order[-1]
-        if lastk[1] == 0:                      # 회 마지막 쪽 오른쪽 단이 비었으면 그 단도 후보
-            order.append((lastk[0], 1)); cols[(lastk[0], 1)] = []
+    if order:                                  # 빈 단(회 마지막 쪽 오른쪽 단, 해설 첫 쪽 오른쪽 단 등)도 후보
+        order = [(p, c) for p in range(order[0][0], order[-1][0] + 1) for c in (0, 1)]
+        for ck in order:
+            cols.setdefault(ck, [])
     mv = []
     for A, B in zip(order, order[1:]):
-        if A[0] == 1:                         # 회 첫 쪽(문법)은 정해진 배치
+        if A[0] == 1 and MODE == 'q':         # 문제지 회 첫 쪽(문법)은 정해진 배치
             continue
         ea, eb = cols[A], cols[B]
         if not ea or not ea[-1]['end'] or (eb and (not eb[-1]['end'] or not eb[0]['start'] or eb[0]['rec']['kind'] != 'q')):
@@ -962,7 +983,7 @@ def plan_issue(it, ops):
     force = set()
     D, np0 = dry(force)
     for _ in range(6):
-        mv = rebalance(D.log, top_of) if MODE == 'q' else []
+        mv = rebalance(D.log, top_of)
         mv = [m for m in mv if m not in force]
         ok = None
         for m in mv:                      # 하나씩 옮겨 보고, 쪽 수가 늘지 않는 것만 받아들인다
@@ -983,8 +1004,8 @@ def build(issues, out, lo=1, hi=48):
     L = Layout(doc)
     cv = fitz.open(os.environ['COVER']) if os.environ.get('COVER') else None
     sel = [it for it in issues if lo <= it['no'] <= hi]
-    # 문제지: 표지·차례도 쪽수에 넣고, 1회는 그 다음 쪽부터, 2회부터는 늘 짝수 쪽에서 시작(남는 홀수 쪽은 메모 쪽)
-    OFF = ((len(cv) if cv else 0) + (len(sel) + 47) // 48) if MODE == 'q' else 0
+    # 표지·차례도 쪽수에 넣고 1회는 그 다음 쪽부터. 문제지는 2회부터 늘 짝수 쪽에서 시작(남는 홀수 쪽은 메모 쪽)
+    OFF = (len(cv) if cv else 0) + (len(sel) + 47) // 48
     L.off = OFF
     memos = 0
     for it in issues:
@@ -1004,6 +1025,13 @@ def build(issues, out, lo=1, hi=48):
             print('  !! 계획과 다른 배치', it['no'])
         if force:
             print(f'  {it["no"]}회: 문항 {len(force)}곳 다음 단으로 옮김')
+        if MODE == 'a':
+            sp = [r['uid'] for r in L.log if len(r['segs']) > 1 and not r.get('isplit')]
+            ip = [r['uid'] for r in L.log if r.get('isplit')]
+            if sp:
+                print(f'  !! {it["no"]}회: 단을 넘어 나뉜 해설 {len(sp)}개')
+            if ip:
+                print(f'  * {it["no"]}회: 출전·개관과 해설을 다른 단에 둠 {len(ip)}개')
         it['_pages'] = len(doc)
     footer(doc, OFF)
     if memos:
@@ -1012,7 +1040,7 @@ def build(issues, out, lo=1, hi=48):
     if cv:
         front.insert_pdf(cv)
     toc(front, sel)
-    if MODE == 'q' and len(front) != OFF:
+    if len(front) != OFF:
         print('  !! 앞쪽 수가 다름', len(front), OFF)
     doc.insert_pdf(front, start_at=0)
     doc.subset_fonts()
