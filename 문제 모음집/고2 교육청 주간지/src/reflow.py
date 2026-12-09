@@ -306,6 +306,8 @@ def plan_para(lines, idx):
     for ln in L:
         RG.setdefault(gk(ln), ln.right)
     rights = [ln.right if ln.right > RG[gk(ln)] - 2.5 else RG[gk(ln)] for ln in L[:-1]] + [RG[gk(L[-1])]]
+    if gk(L[-1]) not in {gk(ln) for ln in L[:-1]}:     # 마지막 줄만 다음 단에 넘어간 경우: 그 단의 오른끝까지 씀
+        rights[-1] = max(rights[-1], L[-1].R0 - min(ln.R0 - RG[gk(ln)] for ln in L[:-1]))
     INF = float('inf')
     CMIN, CMAX = -.08 * sz, .1 * sz
 
@@ -343,7 +345,7 @@ def plan_para(lines, idx):
         need = sw + fixed + nst * s0 - room - .3
         if need <= 0:
             return 0.0, (s0, 0.0)
-        s = max(s0 * .7, s0 - need / nst) if nst else s0
+        s = max(s0 * SMIN, s0 - need / nst) if nst else s0
         rest = need - nst * (s0 - s)
         if rest <= 0:
             return math.log(s / s0) ** 2, (s, 0.0)
