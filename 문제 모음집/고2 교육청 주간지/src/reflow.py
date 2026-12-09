@@ -229,7 +229,7 @@ def paragraphs(lines):
         if cur:
             pv = lines[cur[-1]]
             pg = grp[gkey(pv)]
-            full = pv.right >= pg['R'] - 2.0 and pv.R0 - pg['R'] < pv.sz * 2.5
+            full = pv.right >= pg['R'] - 2.0 and pv.R0 - pg['R'] < pv.sz * 2.5 and not re.search(r'[·…]{3}', pv.words[-1]['t'])
             lab = label_of(ln) is not None or ln.b.numbox
             near = abs(ln.left - g['L']) < 1.6 or abs(ln.left - pv.left) < 1.0 or (hang is not None and min(abs(ln.left - hx - (g['L'] - hang[1])) for hx in hang[0]) < 1.6) \
                 or (len(cur) > 1 and abs(ln.left - lines[cur[-1]].left) < 1.6 and lines[cur[-1]].left - pg['L'] == ln.left - g['L'])
@@ -492,9 +492,16 @@ def reflow_blocks(d, blocks, Strip):
     lines, att = [], {}
     thin = lambda tb, last: isinstance(tb, Strip) and not tb.t.strip() and not tb.refs and tb.p == last.p and \
         abs(tb.clip.y0 - last.clip.y1) < .6 and tb.clip.height < 8 and abs(tb.clip.x0 - last.clip.x0) < .6 and abs(tb.clip.x1 - last.clip.x1) < .6
+
+    def rule(tb, ln):
+        """얇은 띠에 글줄 폭 거의 전부를 가로지르는 선(표 칸막이·틀 밑변)이 있으면 문단 경계"""
+        hl, _, _ = page_draw(d, tb.p)
+        return any(tb.clip.y0 - .3 <= y <= tb.clip.y1 + .3 and x0 <= ln.L0 + 1.5 and x1 >= ln.R0 - 1.5
+                   for y, x0, x1, w in hl)
+
     for i, b in enumerate(blocks):
         # 글줄 바로 밑의 글자 없는 얇은 띠(그 줄 밑줄만 따로 잘린 것): 윗줄에 딸린 것으로 보고 문단을 끊지 않음
-        if lines and isinstance(lines[-1], Line) and thin(b, lines[-1].b):
+        if lines and isinstance(lines[-1], Line) and thin(b, lines[-1].b) and not rule(b, lines[-1]):
             att[i - 1] = b
             lines[-1] = Line(d, lines[-1].b, b)
             if not (lines[-1].ok and lines[-1].words):
