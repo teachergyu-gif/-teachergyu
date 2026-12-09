@@ -78,11 +78,78 @@ def fix_caps(d, U):
                     s['caps'] = s.get('caps', []) + [y]
 
 
+def fix_gaps(d, U):
+    """이웃한 두 띠 사이 빈틈에 걸린 상자 가로선(낱말 상자 윗선 등)은 어느 띠에도 안 들어 지워진다
+    → 옆선이 내려가는 윗선은 아래 띠에, 옆선이 올라오는 아랫선은 위 띠에 넣는다."""
+    for x in U['units']:
+        ss = x['strips']
+        for pv, s in zip(ss, ss[1:]):
+            if pv['p'] != s['p'] or s['y0'] - pv['y1'] < .05:
+                continue
+            for y, x0, x1 in hlines(d, s['p']):
+                if not (pv['y1'] < y < s['y0']):
+                    continue
+                ends = [(vy0, vy1) for vx, vy0, vy1 in vlines(d, s['p']) if abs(vx - x0) < 1.2 or abs(vx - x1) < 1.2]
+                if any(abs(vy0 - y) < 1.2 and vy1 > y + 2 for vy0, vy1 in ends):
+                    y0 = y - .5
+                    for v in s.get('vs') or []:
+                        if v[1] <= s['y0'] + .8:
+                            v[1] = min(v[1], y0)
+                    s['y0'] = min(s['y0'], y0)
+                elif any(abs(vy1 - y) < 1.2 and vy0 < y - 2 for vy0, vy1 in ends):
+                    y1 = y + .5
+                    for v in pv.get('vs') or []:
+                        if v[2] >= pv['y1'] - .8:
+                            v[2] = max(v[2], y1)
+                    pv['y1'] = max(pv['y1'], y1)
+
+
+def fix_thin(d, U):
+    """두 글줄 사이의 글자 없는 얇은 가로선 띠가 이웃 줄 낱말 상자의 윗선(옆선이 다음 줄 안에서 끝남)이나
+    아랫선(옆선이 앞 줄 안에서 시작)뿐이면 그 줄 띠에 합친다(문단이 끊기거나 상자 선이 조각나지 않게)."""
+    for x in U['units']:
+        ss, out = x['strips'], []
+        i = 0
+        while i < len(ss):
+            s = ss[i]
+            pv = out[-1] if out else None
+            nx = ss[i + 1] if i + 1 < len(ss) else None
+            if s.get('hl') and not s['t'].strip() and pv is not None and nx is not None and \
+                    pv['t'].strip() and nx['t'].strip() and pv['p'] == s['p'] == nx['p'] and \
+                    abs(s['y0'] - pv['y1']) < .6 and abs(nx['y0'] - s['y1']) < .6:
+                hs = [(y, x0, x1) for y, x0, x1 in hlines(d, s['p']) if s['y0'] - .3 <= y <= s['y1'] + .3]
+                V = vlines(d, s['p'])
+                def ends(y, x0, x1):
+                    return [(vy0, vy1) for vx, vy0, vy1 in V if (abs(vx - x0) < 1.2 or abs(vx - x1) < 1.2)
+                            and (abs(vy0 - y) < 1.2 or abs(vy1 - y) < 1.2)]
+                tops = hs and all(any(abs(a - y) < 1.2 and y + 2 < b <= nx['y1'] + 1 for a, b in ends(y, x0, x1)) for y, x0, x1 in hs)
+                bots = hs and all(any(abs(b - y) < 1.2 and pv['y0'] - 1 <= a < y - 2 for a, b in ends(y, x0, x1)) for y, x0, x1 in hs)
+                if tops:
+                    for v in nx.get('vs') or []:
+                        if v[1] <= nx['y0'] + .8:
+                            v[1] = min(v[1], s['y0'])
+                    nx['y0'] = s['y0']
+                    i += 1
+                    continue
+                if bots:
+                    for v in pv.get('vs') or []:
+                        if v[2] >= pv['y1'] - .8:
+                            v[2] = max(v[2], s['y1'])
+                    pv['y1'] = s['y1']
+                    i += 1
+                    continue
+            out.append(s)
+            i += 1
+        x['strips'] = out
+
+
 def src(e):
     if e not in SRC:
         SRC[e] = fitz.open(f'{ROOT}/raw/{e}.pdf')
         UNITS[e] = json.load(open(f'{H0}/units/{e}.json'))
         fix_caps(SRC[e], UNITS[e])
+        fix_gaps(SRC[e], UNITS[e])
+        fix_thin(SRC[e], UNITS[e])
         os.makedirs(f'{H0}/trim', exist_ok=True)
         prepare(f'{H0}/trim/{e}.pdf', SRC[e], [(s['p'], sclip(SRC[e], UNITS[e], s)) for x in UNITS[e]['units'] for s in x['strips']])
     return SRC[e], UNITS[e]
@@ -262,7 +329,8 @@ class Strip:
             if seg:
                 ra, rb = min(y for y, _ in seg), max(y for _, y in seg)
                 # 띠 안에서 닫히는 작은 상자(낱말 네모)만: 지문 상자 옆선(띠 끝에 닿아 앞뒤 띠로 이어짐)은 그대로
-                if ra > self.clip.y0 + 1.0 and rb < self.clip.y1 - 1.0:
+                if ra > self.clip.y0 + 1.0 and rb < self.clip.y1 - 1.0 and \
+                        min(x - self.clip.x0, self.clip.x1 - x) > 6:    # 띠 양 끝 옆선(지문 상자)은 그대로
                     a, b = max(a, ra), min(b, rb)
             out.append([x, a, b, w, col])
         return out

@@ -44,6 +44,31 @@ def page_chars(d, p):
     return _PC[k]
 
 
+_PV = {}
+
+
+def page_vl(d, p):
+    """쪽의 세로선 [(x, y0, y1)] (가는 사각형 포함)"""
+    k = (id(d), p)
+    if k not in _PV:
+        out = []
+        for dr in d[p].get_drawings():
+            for it in dr['items']:
+                if it[0] == 'l':
+                    a, b = it[1], it[2]
+                    if abs(a.x - b.x) < .3 and abs(a.y - b.y) > 1:
+                        out.append(((a.x + b.x) / 2, min(a.y, b.y), max(a.y, b.y)))
+                elif it[0] in ('re', 'qu'):
+                    rr = it[1].rect if it[0] == 'qu' else it[1]
+                    if rr.width < 1.2 and rr.height > 1:
+                        out.append(((rr.x0 + rr.x1) / 2, rr.y0, rr.y1))
+        _PV[k] = out
+    return _PV[k]
+
+
+MARK = re.compile(r'\[[A-Za-z가-힣]{1,2}\]')
+
+
 def page_draw(d, p):
     """쪽의 그림: (가로선 [(y, x0, x1, w)], 상자 [Rect], 그 밖의 잉크 [Rect])"""
     k = (id(d), p)
@@ -121,13 +146,74 @@ class Line:
         edges = [c.x0 - 1] + fr + [c.x1 + 1]
         best = max(range(len(edges) - 1), key=lambda i: sum(edges[i] < (x['x0'] + x['x1']) / 2 < edges[i + 1] for x in ink_ch))
         self.L0, self.R0 = edges[best], edges[best + 1]
-        cs = [x for x in cs if self.L0 < (x['x0'] + x['x1']) / 2 < self.R0]
+        self.SL, self.SR = self.L0 + .6, self.R0 - .6      # 제자리에 둘 왼쪽·오른쪽 끝(틀·범위 기호·괄호선)
+        self.marks = []
+        mid = lambda x: (x['x0'] + x['x1']) / 2
+        inner = sorted((x for x in cs if self.L0 < mid(x) < self.R0 and x['c'].strip()), key=mid)
+        if inner:
+            # 띠 안팎 ±15의 세로선(범위 기호의 괄호선은 기호 줄에서 끊기기도 함)
+            V = [(x, y0, y1) for x, y0, y1 in page_vl(d, b.p) if self.L0 + .5 < x < self.R0 - .5]
+            vx = [x for x, y0, y1 in V if y1 > c.y0 - 15 and y0 < c.y1 + 15]
+            vin = [x for x, y0, y1 in V if y1 > c.y0 + .5 and y0 < c.y1 - .5]
+            # 왼쪽: [A] 같은 범위 기호(옆에 괄호선이 있을 때만) 또는 글자 앞의 괄호선
+            n = 0
+            m = MARK.match(''.join(x['c'] for x in inner[:4]))
+            if m and len(inner) > len(m.group()):
+                k = len(m.group())
+                if any(inner[0]['x0'] - 4 <= x <= inner[k]['x0'] + .5 for x in vx):
+                    n = k
+            if m and not n and os.environ.get('RFMARK'):
+                print('  MARKMISS-L', b.e, b.p, round(c.y0), ''.join(x['c'] for x in inner[:12]))
+            elif n and os.environ.get('RFMARK'):
+                print('  MARK-L', b.e, b.p, round(c.y0), ''.join(x['c'] for x in inner[:12]))
+            first = inner[n] if n < len(inner) else None
+            if first is not None:
+                lv = [x for x in vin if x < first['x0'] - 3]
+                if n or lv:
+                    self.marks += inner[:n]
+                    if lv:
+                        self.L0 = max(self.L0, max(lv))
+                    self.SL = first['x0'] - .8
+            # 오른쪽
+            n = 0
+            tail = inner[-4:]
+            m = re.search(MARK.pattern + '$', ''.join(x['c'] for x in tail))
+            if m and len(inner) > len(m.group()):
+                k = len(m.group())
+                if any(inner[-k]['x0'] - .5 <= x <= inner[-1]['x1'] + 4 for x in vx):
+                    n = k
+            if m and not n and os.environ.get('RFMARK'):
+                print('  MARKMISS-R', b.e, b.p, round(c.y0), ''.join(x['c'] for x in inner[-12:]))
+            elif n and os.environ.get('RFMARK'):
+                print('  MARK-R', b.e, b.p, round(c.y0), ''.join(x['c'] for x in inner[-12:]))
+            last = inner[-1 - n] if n < len(inner) else None
+            if last is not None:
+                rv = [x for x in vin if x > last['x1'] + 3]
+                if n or rv:
+                    self.marks += inner[len(inner) - n:]
+                    if rv:
+                        self.R0 = min(self.R0, min(rv))
+                    self.SR = last['x1'] + .8
+        mk = set(id(x) for x in self.marks)
+        cs = [x for x in cs if self.L0 < mid(x) < self.R0 and id(x) not in mk and self.SL - .3 < mid(x) < self.SR + .3]
         hl, bx, ink = page_draw(d, b.p)
         top = min(x['y0'] for x in cs if x['c'].strip()) if any(x['c'].strip() for x in cs) else c.y0
         # 밑줄(글자 아래 가로선)·상자(글자 위에도 선, 또는 사각형) 범위
         self.ul, self.box, self.ink = [], [], []
+        self.cuts, self.xtop = [], []    # 아래 것(다음 줄 낱말 상자·표)의 윗선 / 윗띠에 윗선이 있는 이 줄의 낱말 상자
+        VL = page_vl(d, b.p)
         for y, x0, x1, w in hl:
             if not (c.y0 - .3 <= y <= ey1 + .3) or x1 < self.L0 or x0 > self.R0 or (x1 - x0) > (self.R0 - self.L0) * .97:
+                continue
+            ends = [(vy0, vy1) for vx, vy0, vy1 in VL if (abs(vx - x0) < 1.2 or abs(vx - x1) < 1.2)]
+            down = [vy1 for vy0, vy1 in ends if abs(vy0 - y) < 1.2 and vy1 > y + 2]
+            up = [vy0 for vy0, vy1 in ends if abs(vy1 - y) < 1.2 and vy0 < y - 2]
+            if down and max(down) > ey1 + 1:
+                self.cuts.append((x0, x1, y))
+                continue
+            if up and min(up) < c.y0 - 1:
+                self.box.append((x0, x1))
+                self.xtop.append((x0, x1, min(up)))
                 continue
             if y > self.base - self.sz * .15:
                 self.ul.append((x0, x1, y, w))
@@ -237,8 +323,14 @@ def paragraphs(lines):
             near_ln = [x for x in lines[max(0, cur[-1] - 6):cur[-1] + 7] if isinstance(x, Line) and x.words and gkey(x) == gkey(pv)]
             loc = sum(abs(x.right - pv.right) < .8 for x in near_ln)
             prose = (pg.get('nfull', 0) > 0 and (loc >= 2 or len(near_ln) <= 2)) or hang is not None or os.environ.get('NOPROSE')
+            # 틀(범위 기호 괄호선 등) 안팎이 바뀌는 곳은 문단을 나눈다: 낱말이 범위 밖으로 넘나들지 않게
+            samebox = ln.b.p != pv.b.p or round(ln.b.clip.x0) != round(pv.b.clip.x0) or \
+                (abs(ln.L0 - pv.L0) < 1.0 and abs(ln.R0 - pv.R0) < 1.0)
             if full and not lab and near and prose and ln.b.gap < pv.sz * 1.6:
-                start = False
+                if samebox:
+                    start = False
+                elif pv.last_c not in SENT + '”’」』)':
+                    pv.cont = True               # 문단 끝이 아니므로 끝줄도 양끝 맞춤
         if start:
             if cur:
                 paras.append(cur)
@@ -252,13 +344,43 @@ def paragraphs(lines):
     return paras
 
 
+CIRC = '①②③④⑤⑥⑦⑧⑨⑩'
+SUB = re.compile(r'^([㉠-㉯ⓐ-ⓩ]|\([가-하]\)|\(\d\)|[A-Ea-e]\s?:|[ㄱ-ㅎ]\.)')
+
+
+def hang_fix(L):
+    """선지(① 글…)의 둘째 줄부터가 글 시작에 딱 맞춰 들어가 있으면 → 번호 오른끝 x (아니면 None).
+    ① 뒤에 ㉠·ⓐ 같은 둘째 기호가 오는 선지는 그 기호에 맞춘 지금 내어쓰기를 둔다."""
+    a = L[0]
+    if not a.words or not a.words[0]['t'] or a.words[0]['t'][0] not in CIRC:
+        return None
+    if any(ln.b.p != a.b.p or round(ln.b.clip.x0) != round(a.b.clip.x0) for ln in L):
+        return None
+    w0 = a.words[0]
+    if len(w0['t']) > 1:
+        body, tx = w0['t'][1:], w0['cx'][1]
+    elif len(a.words) > 1:
+        body, tx = a.words[1]['t'], a.words[1]['x0']
+    else:
+        return None
+    if SUB.match(body):
+        return None
+    hx = w0['cx1'][0] - .4
+    if tx - hx < 1.8:
+        return None
+    if not any(abs(ln.left - tx) < 1.2 for ln in L[1:]):
+        return None
+    return hx
+
+
 def plan_para(lines, idx):
     """문단 하나: 갈라진 낱말이 있으면 다시 짜서 각 줄 Strip.chunks를 만든다 → 고쳤으면 True"""
     L = [lines[i] for i in idx]
     if len(L) < 2:
         return False
     brk = [mid_word(a.last_c, b.first_c) for a, b in zip(L, L[1:])]
-    if not any(brk):
+    hx = hang_fix(L)
+    if not any(brk) and hx is None:
         return False
     sps = [g for ln in L for t, g in ln.gaps if t == 'sp']
     s0 = sorted(sps)[len(sps) // 2] if sps else L[0].sz * .3
@@ -298,7 +420,13 @@ def plan_para(lines, idx):
         t['plain'] = all(plain(ln, w) for ln, w in ws)
         t['nc'] = sum(len(w['t']) for _, w in ws) - 1 if t['plain'] else 0
     N, n = len(toks), len(L)
+    for a_, b_ in zip(L, L[1:]):
+        if a_.cuts and any(abs(xt[0] - ct[0]) < 1.2 and abs(xt[1] - ct[1]) < 1.2 for xt in b_.xtop for ct in a_.cuts):
+            a_.cut_owned = True
+            b_.ext_ok = True
     lefts = [ln.left for ln in L]
+    if hx is not None:                                   # 선지 둘째 줄부터: 번호 오른끝에 맞춰 내어쓰기
+        lefts = [lefts[0]] + [hx if lf > hx + 1.5 else lf for lf in lefts[1:]]
     gk = lambda ln: (ln.b.p, round(ln.b.clip.x0), round(ln.R0))
     RG = {}
     for ln in L[:-1]:
@@ -324,7 +452,7 @@ def plan_para(lines, idx):
         if b < N and toks[b - 1]['gap'][0] not in ('sp', 'ul', 'ulx'):
             return INF, None
         room = rights[j] - lefts[j]
-        if j < n - 1:
+        if j < n - 1 or getattr(L[-1], 'cont', False):
             slack = room - sw - fixed
             if nst == 0:
                 if nch and CMIN <= slack / nch <= CMAX:
@@ -439,10 +567,14 @@ def make_chunks(L, j, items):
     c = tgt.b.clip
     out = []
     # 본문 칸 밖(틀 밖 [A] 표시 등)은 제자리
-    if tgt.L0 > c.x0 + .5:
-        out.append((tgt.b.p, fitz.Rect(c.x0, c.y0, tgt.L0 + .6, c.y1), c.x0, 0, tgt.b))
-    if tgt.R0 < c.x1 - .5:
-        out.append((tgt.b.p, fitz.Rect(tgt.R0 - .6, c.y0, c.x1, c.y1), tgt.R0 - .6, 0, tgt.b))
+    if tgt.SL > c.x0 + 1.1:
+        out.append((tgt.b.p, fitz.Rect(c.x0, c.y0, tgt.SL, c.y1), c.x0, 0, tgt.b))
+    if tgt.SR < c.x1 - 1.1:
+        out.append((tgt.b.p, fitz.Rect(tgt.SR, c.y0, c.x1, c.y1), tgt.SR, 0, tgt.b))
+    # 아래 것의 윗선(다음 줄이 함께 옮겨 그리지 않을 때): 제자리
+    for x0, x1, y in tgt.cuts:
+        if not getattr(tgt, 'cut_owned', False) or y < tgt.base:
+            out.append((tgt.b.p, fitz.Rect(x0 - .6, y - .6, x1 + .6, y + .6), x0 - .6, y - .6 - c.y0, tgt.b))
     # 띠 끝에 덧붙인 상자 윗선·아랫선은 제자리(낱말 조각으로 잘리지 않게 통째로)
     for y in getattr(tgt.b, 'caps', []):
         y0, y1 = max(c.y0, y - .6), min(c.y1, y + .6)
@@ -487,10 +619,17 @@ def make_chunks(L, j, items):
             else:
                 gr_new = 1.2
             z = x1 + max(.15, min(gr_src, gr_new) / 2)
-        a, z = max(a, src.L0 + .6), min(z, src.R0 - .6)
+        a, z = max(a, src.SL), min(z, src.SR)
         dy = (tgt.base - tgt.b.clip.y0) - (src.base - src.b.clip.y0)
         # 띠 끝에 덧붙인 상자 윗선·아랫선은 낱말 조각에 넣지 않는다(옮긴 낱말에 선 토막이 따라가지 않게)
         ya, yz = src.b.clip.y0, src.b.clip.y1
+        for x0c, x1c, y in src.cuts:                     # 아래 것의 윗선은 낱말 조각에서 뺌
+            if x0c < z and x1c > a and y > src.base:
+                yz = min(yz, y - .6)
+        if getattr(src, 'ext_ok', False):                # 윗띠에 걸친 이 줄 낱말 상자: 윗선까지 같이 옮김
+            for x0c, x1c, yt in src.xtop:
+                if x0c < z and x1c > a:
+                    ya = min(ya, yt - .6)
         for y in getattr(src.b, 'caps', []):
             if y > src.base:
                 yz = min(yz, y - .6)
@@ -509,7 +648,14 @@ def reflow_blocks(d, blocks, Strip):
     def rule(tb, ln):
         """얇은 띠에 글줄 폭 거의 전부를 가로지르는 선(표 칸막이·틀 밑변)이 있으면 문단 경계"""
         hl, _, _ = page_draw(d, tb.p)
-        return any(tb.clip.y0 - .3 <= y <= tb.clip.y1 + .3 and x0 <= ln.L0 + 1.5 and x1 >= ln.R0 - 1.5
+        if any(tb.clip.y0 - .3 <= y <= tb.clip.y1 + .3 and x0 <= ln.L0 + 1.5 and x1 >= ln.R0 - 1.5
+               for y, x0, x1, w in hl):
+            return True
+        # 아래로 옆선이 내려가는 가로선 = 아래 상자(표·자료 상자)의 윗선: 밑줄 띠가 아님
+        VL = page_vl(d, tb.p)
+        return any(tb.clip.y0 - .3 <= y <= tb.clip.y1 + .3 and
+                   any((abs(vx - x0) < 1.2 or abs(vx - x1) < 1.2) and abs(vy0 - y) < 1.2 and vy1 > tb.clip.y1 + 2
+                       for vx, vy0, vy1 in VL)
                    for y, x0, x1, w in hl)
 
     for i, b in enumerate(blocks):
@@ -526,6 +672,19 @@ def reflow_blocks(d, blocks, Strip):
             lines.append(ln if ln.ok and ln.words else None)
         else:
             lines.append(None)
+    # 다음 띠가 다시 흘리지 못하는 글줄(두 줄 띠 등)로 이어지면: 끝줄도 양끝 맞춤(문단 끝이 아님)
+    gr = {}
+    for ln in lines:
+        if isinstance(ln, Line) and ln.words:
+            k = (ln.b.p, round(ln.b.clip.x0), round(ln.R0))
+            gr[k] = max(gr.get(k, 0), ln.right)
+    for i, ln in enumerate(lines):
+        if isinstance(ln, Line) and ln.words and i + 1 < len(blocks) and lines[i + 1] is None:
+            nb = blocks[i + 1]
+            if isinstance(nb, Strip) and nb.t.strip() and not getattr(nb, 'hl', False) and nb.p == ln.b.p and \
+                    abs(nb.clip.y0 - ln.b.clip.y1) < 1.0 and ln.last_c not in SENT + '”’」』)' and \
+                    ln.right >= gr[(ln.b.p, round(ln.b.clip.x0), round(ln.R0))] - 2.5:
+                ln.cont = True
     n = 0
     if os.environ.get('RFDEBUG') == '2':
         for i, ln in enumerate(lines):
