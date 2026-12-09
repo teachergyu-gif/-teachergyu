@@ -396,6 +396,8 @@ def line_blocks(rows, e, gap_first, color=(0, 0, 0)):
     out = []
     for i, row in enumerate(rows):
         out.append(Gen(hset.LH, lambda p, x, y, row=row: hset.draw_row(p, x, y, row, color, pf), gap_first if i == 0 else 0))
+    if out:
+        out[0].para = True          # 문단 첫 줄(단보다 긴 해설은 문단 사이에서만 나눔)
     return out
 
 
@@ -471,6 +473,7 @@ def hunit_blocks(e, kind, rng=None, no=None, num0=1):
             elif kind_ == 'item':
                 if not labeled:
                     bl += line_blocks([[(x, BI + sum(y['w'] for y in TA('[오답풀이]', 'mjb')[:i])) for i, x in enumerate(TA('[오답풀이]', 'mjb'))]], e, 2.4)
+                    bl[-1].ohead = True
                     labeled = True
                 at, hg2 = item_atoms(at)
                 rows = hset.set_lines(at, W, W - hg2, BI, BI + hg2)
@@ -758,6 +761,33 @@ class Layout:
             for j in range(k + 1, len(blocks)):
                 self.put(blocks[j], blocks[j].gap)
             return
+        if total > full:
+            # 단보다 긴 해설: 이 단 아래 여백에 [오답풀이] 앞까지(안 들어가면 그 앞 문단 끝까지) 넣고,
+            # 나머지([오답풀이]부터 또는 다음 문단부터)는 다음 단 첫머리에서 시작한다
+            jo = next((j for j, b in enumerate(blocks) if getattr(b, 'ohead', False)), len(blocks))
+            cut = None
+            for j in range(jo, 1, -1):
+                if not (getattr(blocks[j], 'para', False) or getattr(blocks[j], 'ohead', False)) or j == len(blocks):
+                    continue
+                if isinstance(blocks[j - 1], Gen) and getattr(blocks[j - 1], 'ohead', False):
+                    continue
+                pre = sum(hh[:j]) - (ugap if self.at_top() else 0)
+                if pre <= self.room() + .3 and sum(hh[j:]) - blocks[j].gap <= full:
+                    cut = j; break
+            if cut is None and not self.at_top():
+                self.next_col()       # 이 단에 안 들어가면 다음 단 첫머리에서 다시 찾음
+                for j in range(jo, 1, -1):
+                    if j < len(blocks) and (getattr(blocks[j], 'para', False) or getattr(blocks[j], 'ohead', False)) and \
+                            sum(hh[:j]) - ugap <= self.room() + .3 and sum(hh[j:]) - blocks[j].gap <= full:
+                        cut = j; break
+            if cut is not None:
+                for j in range(cut):
+                    self.put(blocks[j], ugap if j == 0 else blocks[j].gap)
+                self.next_col()
+                for j in range(cut, len(blocks)):
+                    self.put(blocks[j], blocks[j].gap)
+                self.rec['psplit'] = True
+                return
         if not self.at_top() and self.room() < total:
             self.next_col()
         while self.room() < total <= full and self.top != TOP:     # 회 첫 쪽(머리 아래라 단이 짧음)에 안 들어가면 다음 쪽
@@ -879,10 +909,15 @@ def spread(log, top_of, mode):
         for _ in range(5):          # 이미 G보다 큰 간격은 그대로
             keep = [g for g in gs if g > G]
             G = (sum(g for g in gs if g <= G) + free) / (len(gs) - len(keep) + 1)
+        if mode == 'a':
+            G = min(G, HGAPMAX)      # 해설지: 사이 간격은 너무 벌리지 않는다(남는 여백은 단 아래에)
         for en, g in zip(exp, gs):
             if G > g:
                 ex[en['rec']['uid']] = ex.get(en['rec']['uid'], 0) + G - g
     return ex
+
+
+HGAPMAX = 60          # 해설지 단위 사이 최대 간격(pt): 빠른 정답 표 아래 ≈ 빨간 선 자리
 
 
 MODE = 'q'
@@ -1133,13 +1168,19 @@ def build(issues, out, lo=1, hi=48):
         if force:
             print(f'  {it["no"]}회: 문항 {len(force)}곳 다음 단으로 옮김')
         if MODE == 'a':
-            sp = [r['uid'] for r in L.log if len(r['segs']) > 1 and not r.get('isplit')]
+            pp = [r['uid'] for r in L.log if r.get('psplit')]
+            if pp:
+                print(f'  * {it["no"]}회: 단보다 긴 해설을 문단 사이에서 나눔 {len(pp)}개')
+            sp = [r['uid'] for r in L.log if len(r['segs']) > 1 and not r.get('isplit') and not r.get('psplit')]
             ip = [r['uid'] for r in L.log if r.get('isplit')]
             if sp:
                 print(f'  !! {it["no"]}회: 단을 넘어 나뉜 해설 {len(sp)}개')
             if ip:
                 print(f'  * {it["no"]}회: 출전·개관과 해설을 다른 단에 둠 {len(ip)}개')
         it['_pages'] = len(doc)
+    if MODE == 'a' and hi == 48:
+        memo_page(doc, len(doc) + OFF + 1, sel[-1]['no'])     # 해설지 맨 끝 = 메모 쪽(199쪽)
+        memos += 1
     footer(doc, OFF)
     if memos:
         print('  메모 쪽', memos)
