@@ -76,6 +76,38 @@ def hlines(d, p):
     return _HL[k]
 
 
+_VL = {}
+
+
+def vlines(d, p):
+    """원본 쪽의 세로선 [(x, y0, y1)]"""
+    k = (id(d), p)
+    if k not in _VL:
+        out = []
+        for dr in d[p].get_drawings():
+            for it in dr['items']:
+                if it[0] == 'l' and abs(it[1].x - it[2].x) < .3 and abs(it[1].y - it[2].y) > 1:
+                    out.append(((it[1].x + it[2].x) / 2, min(it[1].y, it[2].y), max(it[1].y, it[2].y)))
+                elif it[0] == 're' and it[1].width < 1.2 and it[1].height > 1:
+                    out.append(((it[1].x0 + it[1].x1) / 2, it[1].y0, it[1].y1))
+        _VL[k] = out
+    return _VL[k]
+
+
+_FT = {}
+
+
+def footer_box(d, p):
+    """원본 쪽 아래 가운데의 쪽 번호 상자 Rect(없으면 None)"""
+    k = (id(d), p)
+    if k not in _FT:
+        pg = d[p]; W, H = pg.rect.width, pg.rect.height
+        rs = [dr['rect'] for dr in pg.get_drawings()
+              if dr['rect'].y0 > H * .88 and dr['rect'].height > 4 and 15 < dr['rect'].width < W * .3]
+        _FT[k] = fitz.Rect(min(r.x0 for r in rs), min(r.y0 for r in rs), max(r.x1 for r in rs), max(r.y1 for r in rs)) if rs else None
+    return _FT[k]
+
+
 def numbox_right(d, p, nb):
     """문항 번호를 지울 흰 상자의 오른끝: 번호 끝 '.'의 실제 잉크 끝(뒤 글자·상자 선을 덮지 않게)"""
     k = (id(d), p, tuple(nb))
@@ -100,15 +132,24 @@ class Strip:
         d, u = src(e)
         self.e, self.p = e, s['p']
         self.clip = qclip(u, s)
+        # 쪽 맨 아래 띠가 원본 쪽 번호 상자의 윗부분까지 물고 들어오면 그 앞에서 자른다(이상한 줄)
+        fb = footer_box(d, self.p)
+        if fb and self.clip.y0 < fb.y0 < self.clip.y1 < fb.y0 + 4 and self.clip.x0 < fb.x1 and fb.x0 < self.clip.x1:
+            self.clip.y1 = fb.y0 - .3
         self.k = CW / self.clip.width
-        self.h = (s['y1'] - s['y0']) * self.k
+        self.h = self.clip.height * self.k
         self.numbox, self.newno = numbox, newno
         self.gap = gapbefore
+        self.t = s.get('t', '')
+        self.chunks = None          # 발문 줄바꿈 다듬기(stemfix): 낱말 조각을 옮겨 그림
         self.link = s.get('link')
         self.fr = s.get('fr')
-        self.vs = [v for v in (s.get('vs') or []) if self.clip.x0 - .5 <= v[0] <= self.clip.x1 + .5]
+        self.vs = [[x, a, min(b, self.clip.y1), w, c] for x, a, b, w, c in (s.get('vs') or [])
+                   if self.clip.x0 - .5 <= x <= self.clip.x1 + .5 and a < self.clip.y1]
         if s.get('hl') and self.vs:
             self.vs = self._clamp_vs(d, s)
+        if self.vs:
+            self.vs = self._real_vs(d)
         self.refs = s.get('refs') or []
         self.renum = {}
         self.sh = 0.0
@@ -129,6 +170,21 @@ class Strip:
             out.append([x, a, b, w, col])
         return out
 
+    def _real_vs(self, d):
+        """세로 선분을 원본의 실제 세로선 범위로 줄인다(낱말 네모 상자의 옆선이 띠 위·아래끝까지 늘어나 상자 밖으로 삐져나오지 않게)"""
+        vl = vlines(d, self.p)
+        out = []
+        for v in self.vs:
+            x, a, b, w, col = v
+            seg = [(y0, y1) for vx, y0, y1 in vl if abs(vx - x) < 1.0 and y1 > a + .3 and y0 < b - .3]
+            if seg:
+                ra, rb = min(y for y, _ in seg), max(y for _, y in seg)
+                # 띠 안에서 닫히는 작은 상자(낱말 네모)만: 지문 상자 옆선(띠 끝에 닿아 앞뒤 띠로 이어짐)은 그대로
+                if ra > self.clip.y0 + 1.0 and rb < self.clip.y1 - 1.0:
+                    a, b = max(a, ra), min(b, rb)
+            out.append([x, a, b, w, col])
+        return out
+
     def xs(self, x):
         return [x + (sx - self.clip.x0) * self.k for sx in (self.fr or [])]
 
@@ -143,8 +199,16 @@ class Strip:
     def draw(self, page, x, y):
         d, _ = src(self.e)
         r = fitz.Rect(x, y, x + self.clip.width * self.k, y + self.h)
-        td, tp = trimmed(d, self.p, self.clip)
-        page.show_pdf_page(r, td, tp, clip=self.clip)
+        if self.chunks:
+            DRAWN.append((page.number, x, y))
+            k = self.k
+            for p, rc, dest, dy, srcs in self.chunks:
+                td, tp = trimmed(d, p, srcs.clip)
+                X0 = x + (dest - self.clip.x0) * k
+                page.show_pdf_page(fitz.Rect(X0, y + dy * k, X0 + rc.width * k, y + dy * k + rc.height * k), td, tp, clip=rc)
+        else:
+            td, tp = trimmed(d, self.p, self.clip)
+            page.show_pdf_page(r, td, tp, clip=self.clip)
         # 세로 선분(상자 옆선·괄호선)은 다시 그린다: 원본에서 단 경계에 걸려 안 보이던 선도 살린다
         for sx, a, b, w, col in self.vs:
             X = x + (sx - self.clip.x0) * self.k
@@ -166,7 +230,11 @@ class Strip:
             wx1 = x + (self.wx1 - self.clip.x0) * k
             page.draw_rect(fitz.Rect(bx0 - .6, by0 - .4, wx1, by1 + .4), color=None, fill=(1, 1, 1))
             fs = (by1 - by0) * 1.0
-            text(page, bx0, by1 - fs * .17, f'{self.newno}.', 'mjeb', fs)
+            # 새 번호는 원본 번호의 끝('.')에 오른쪽을 맞춘다: 두 자리 → 한 자리로 바뀌어도 발문과 사이가 벌어지지 않게
+            s = f'{self.newno}.'
+            w = FONT['mjeb'].text_length(s, fs)
+            nx = max(bx0, min(bx1, wx1 + .6) - w)
+            text(page, nx, by1 - fs * .17, s, 'mjeb', fs)
 
 
 HK = 1.1   # 해설 원본 확대 비율(원본 8.6pt → 약 9.5pt)
@@ -460,6 +528,28 @@ class Gen:
         self.fn(page, x, y)
 
 
+STEMFIX = []
+DRAWN = []          # 점검용: 조각을 옮겨 그린 띠 자리
+
+
+def fix_stem(d, sb):
+    """발문(물음표가 있는 줄까지)에서 줄 끝에 갈라진 낱말을 잇는다(stemfix)"""
+    import stemfix
+    st = []
+    for b in sb[:5]:
+        if not isinstance(b, Strip) or b.vs or b.refs or b.t.strip().startswith(('①', '<', '〈', '＜')):
+            return
+        st.append(b)
+        if '?' in b.t or '？' in b.t:
+            break
+    else:
+        return
+    if len(st) >= 2:
+        k = stemfix.plan(d, st, True)
+        if k:
+            STEMFIX.append((st[0].e, st[0].newno, k))
+
+
 def unit_blocks(e, kind, rng=None, no=None, num0=1):
     """세트 또는 단독 문항 → [(블록 목록, 통째로 둘지)] 와 새 번호 매김"""
     d, u = src(e)
@@ -509,6 +599,7 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         for q in qs:
             sb = strips(q, 0)
             sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
+            fix_stem(d, sb)
             out.append(('q', sb)); n += 1
         for _, bl in out:
             for b in bl:
@@ -518,6 +609,7 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         q = [x for x in us if x['kind'] == 'q' and x['no'] == no][0]
         sb = strips(q, 0)
         sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
+        fix_stem(d, sb)
         out.append(('q', [tagline(0)] + sb)); n += 1
     return out, n
 
@@ -680,25 +772,19 @@ class Layout:
             for t, b in enumerate(blocks):
                 self.put(b, ugap if t == 0 else b.gap)
             return
-        # 나눠야 하는 것(긴 지문·단보다 긴 문항): 세로선으로 이어진 작은 묶음은 통째로 옮기고,
-        # 큰 묶음(상자 지문)은 나누되 자른 곳은 열어 둔다(다음 단으로 이어지는 느낌)
-        i, n = 0, len(blocks)
-        while i < n:
-            j = i + 1
-            while j < n and blocks[j].link:
-                j += 1
-            gh = sum(b.h + b.gap for b in blocks[i:j])
-            g0 = ugap if i == 0 else blocks[i].gap
-            if gh <= colh * .45 and not self.at_top() and self.room() < gh + g0:
-                self.next_col()
-            for t in range(i, j):
-                b = blocks[t]
-                g = ugap if t == 0 else b.gap
-                if not self.at_top() and self.room() < b.h + g:
-                    # 지문 상자가 다음 단으로 이어지면 닫는 선·여는 선을 긋지 않는다(이어지는 느낌)
+        # 나눠야 하는 것(긴 지문·단보다 긴 문항): 띠를 차례로 채우고 단이 차면 다음 단으로 잇는다.
+        # 지문 상자가 다음 단으로 이어지면 닫는 선·여는 선은 긋지 않는다(이어지는 느낌).
+        # 단 끝에 새 묶음(상자·문단)의 첫 줄만 홀로 남지 않게 그 줄부터 다음 단으로.
+        n = len(blocks)
+        for t, b in enumerate(blocks):
+            g = ugap if t == 0 else b.gap
+            if not self.at_top():
+                if self.room() < b.h + g:
                     self.next_col()
-                self.put(b, g)
-            i = j
+                elif t + 1 < n and blocks[t + 1].link and not b.link and \
+                        self.room() < b.h + g + blocks[t + 1].h + blocks[t + 1].gap:
+                    self.next_col()
+            self.put(b, g)
 
 
 def columns(log):
@@ -1036,6 +1122,8 @@ def build(issues, out, lo=1, hi=48):
     footer(doc, OFF)
     if memos:
         print('  메모 쪽', memos)
+    if STEMFIX:
+        print('  발문 줄바꿈 다듬음', len(STEMFIX))
     front = fitz.open()
     if cv:
         front.insert_pdf(cv)
