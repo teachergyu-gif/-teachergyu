@@ -1247,6 +1247,9 @@ def build(issues, out, lo=1, hi=48):
         if os.environ.get('RFDEBUG'):
             for f in reflow.FAILS:
                 print('   ', f)
+            if os.environ.get('RFDEBUG') == '4':
+                for f in reflow.OKS:
+                    print('    OK', f)
             for f in reflow.CSP:
                 print('    자간', f)
     front = fitz.open()

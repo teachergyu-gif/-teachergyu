@@ -11,7 +11,7 @@ import fitz
 
 H = lambda c: '가' <= c <= '힣'
 SENT = '.,?!;:…'
-LSTART = re.compile(r'^([①-⑩]|\d{1,2}\.)')      # 번호가 다음 낱말과 붙어 뽑힌 경우
+LSTART = re.compile(r'^([①-⑩]|\d{1,2}\.|[◦•○▪※*＊])')      # 번호가 다음 낱말과 붙어 뽑힌 경우
 
 
 def label_of(ln):
@@ -20,10 +20,12 @@ def label_of(ln):
     if LABEL.match(t):
         return ((ln.words[1]['x0'] if len(ln.words) > 1 else ln.words[0]['x1'], ln.words[0]['x1']), ln.words[0]['x1'])
     m = LSTART.match(t)
+    if m and m.end() >= len(t):
+        return ((ln.words[1]['x0'] if len(ln.words) > 1 else ln.words[0]['x1'], ln.words[0]['x1']), ln.words[0]['x1'])
     if m:
         return ((ln.words[0]['cx'][m.end()], ln.words[0]['cx1'][m.end() - 1]), ln.words[0]['cx1'][m.end() - 1])
     return None
-LABEL = re.compile(r'^(\d{1,2}\.|[①-⑩]|[ㄱ-ㅎ]\.|[ⓐ-ⓩ]|[㉠-㉯]|[A-Ea-e]\.|\(\d\)|[-•○◦▪※]|\[[A-Z가-힣]\]|\([가-하]\))$')
+LABEL = re.compile(r'^(\d{1,2}\.|[①-⑩]|[ㄱ-ㅎ]\.|[ⓐ-ⓩ]|[㉠-㉯]|[A-Ea-e]\.|\(\d\)|[-•○◦▪※]|\[[A-Z가-힣]\]|\([가-하]\)|[가-힣A-Za-z]{1,6}\s?:)$')
 
 _PC, _PD = {}, {}
 
@@ -96,9 +98,10 @@ def frames(b):
 
 class Line:
     """원본 한 줄(Strip 하나)의 낱말 분석"""
-    def __init__(self, d, b):
+    def __init__(self, d, b, ext=None):
         self.b = b
         c = b.clip
+        ey1 = ext.clip.y1 if ext is not None else c.y1
         cs = [x for x in page_chars(d, b.p) if c.x0 - 1 <= (x['x0'] + x['x1']) / 2 <= c.x1 + 1 and c.y0 - .5 <= x['oy'] <= c.y1 + .5]
         cs.sort(key=lambda x: x['o'])
         ink_ch = [x for x in cs if x['c'].strip()]
@@ -124,7 +127,7 @@ class Line:
         # 밑줄(글자 아래 가로선)·상자(글자 위에도 선, 또는 사각형) 범위
         self.ul, self.box, self.ink = [], [], []
         for y, x0, x1, w in hl:
-            if not (c.y0 - .3 <= y <= c.y1 + .3) or x1 < self.L0 or x0 > self.R0 or (x1 - x0) > (self.R0 - self.L0) * .97:
+            if not (c.y0 - .3 <= y <= ey1 + .3) or x1 < self.L0 or x0 > self.R0 or (x1 - x0) > (self.R0 - self.L0) * .97:
                 continue
             if y > self.base - self.sz * .15:
                 self.ul.append((x0, x1, y, w))
@@ -173,10 +176,11 @@ class Line:
         self.right = self.words[-1]['x1'] if self.words else self.R0
 
 
-SMIN, SMAX = float(os.environ.get('SMIN', .45)), float(os.environ.get('SMAX', 2.7))
+SMIN, SMAX = float(os.environ.get('SMIN', .55)), float(os.environ.get('SMAX', 2.7))
 WHY = [None]
 FAILS = []
 CSP = []
+OKS = []
 
 
 def mid_word(lc, fc):
@@ -195,7 +199,7 @@ def paragraphs(lines):
     # 묶음(원본 쪽·단·틀)마다 오른끝·왼끝 기준
     grp = {}
     for i, ln in enumerate(lines):
-        if ln is None or not ln.words:
+        if ln is None or isinstance(ln, str) or not ln.words:
             continue
         k = (ln.b.p, round(ln.b.clip.x0), round(ln.R0))
         g = grp.setdefault(k, dict(R=0, L=1e9))
@@ -203,8 +207,19 @@ def paragraphs(lines):
         if label_of(ln) is None:
             g['L'] = min(g['L'], ln.left)
     gkey = lambda ln: (ln.b.p, round(ln.b.clip.x0), round(ln.R0))
+    # 양끝 맞춤으로 오른끝에 닿은 줄 수(시처럼 한 줄만 우연히 긴 묶음은 문단으로 잇지 않음)
+    rs = {}
+    for ln in lines:
+        if isinstance(ln, Line) and ln.words:
+            rs.setdefault(gkey(ln), []).append(ln.right)
+    for k, v in rs.items():
+        top = max(sum(abs(x - r) < .8 for x in v) for r in v)      # 오른끝이 같은 줄의 가장 큰 무리
+        ok = (top >= 3 and top >= .25 * len(v)) or (top >= 2 and len(v) <= 5) or len(v) <= 2
+        grp[k]['nfull'] = top if ok else 0
     hang = None
     for i, ln in enumerate(lines):
+        if isinstance(ln, str):
+            continue
         if ln is None or not ln.words:
             if cur:
                 paras.append(cur); cur = []
@@ -218,7 +233,11 @@ def paragraphs(lines):
             lab = label_of(ln) is not None or ln.b.numbox
             near = abs(ln.left - g['L']) < 1.6 or abs(ln.left - pv.left) < 1.0 or (hang is not None and min(abs(ln.left - hx - (g['L'] - hang[1])) for hx in hang[0]) < 1.6) \
                 or (len(cur) > 1 and abs(ln.left - lines[cur[-1]].left) < 1.6 and lines[cur[-1]].left - pg['L'] == ln.left - g['L'])
-            if full and not lab and near and ln.b.gap < pv.sz * 1.6:
+            # 가까운 줄(앞뒤 4줄)에도 오른끝에 닿은 줄이 있어야 산문(시 사이 한 줄만 긴 경우 제외)
+            near_ln = [x for x in lines[max(0, cur[-1] - 6):cur[-1] + 7] if isinstance(x, Line) and x.words and gkey(x) == gkey(pv)]
+            loc = sum(abs(x.right - pv.right) < .8 for x in near_ln)
+            prose = (pg.get('nfull', 0) > 0 and (loc >= 2 or len(near_ln) <= 2)) or hang is not None or os.environ.get('NOPROSE')
+            if full and not lab and near and prose and ln.b.gap < pv.sz * 1.6:
                 start = False
         if start:
             if cur:
@@ -470,8 +489,18 @@ def make_chunks(L, j, items):
 
 def reflow_blocks(d, blocks, Strip):
     """한 단위(지문·문항)의 블록 목록에서 문단마다 다시 흘리기 → 고친 문단 수"""
-    lines = []
-    for b in blocks:
+    lines, att = [], {}
+    thin = lambda tb, last: isinstance(tb, Strip) and not tb.t.strip() and not tb.refs and tb.p == last.p and \
+        abs(tb.clip.y0 - last.clip.y1) < .6 and tb.clip.height < 8 and abs(tb.clip.x0 - last.clip.x0) < .6 and abs(tb.clip.x1 - last.clip.x1) < .6
+    for i, b in enumerate(blocks):
+        # 글줄 바로 밑의 글자 없는 얇은 띠(그 줄 밑줄만 따로 잘린 것): 윗줄에 딸린 것으로 보고 문단을 끊지 않음
+        if lines and isinstance(lines[-1], Line) and thin(b, lines[-1].b):
+            att[i - 1] = b
+            lines[-1] = Line(d, lines[-1].b, b)
+            if not (lines[-1].ok and lines[-1].words):
+                lines[-1] = None
+            lines.append('skip')
+            continue
         if isinstance(b, Strip) and not getattr(b, 'hl', False) and not b.refs and b.t.strip():
             ln = Line(d, b)
             lines.append(ln if ln.ok and ln.words else None)
@@ -480,26 +509,36 @@ def reflow_blocks(d, blocks, Strip):
     n = 0
     if os.environ.get('RFDEBUG') == '2':
         for i, ln in enumerate(lines):
-            print('  L', i, None if ln is None else (label_of(ln), round(ln.sz,1), round(ln.left, 1), round(ln.right, 1), round(ln.L0, 1), round(ln.R0, 1), round(ln.b.clip.x0), ''.join(w['t'] for w in ln.words)[:25]))
+            print('  L', i, ln if isinstance(ln, str) else (type(blocks[i]).__name__, getattr(blocks[i], 'clip', None), repr(getattr(blocks[i], 't', ''))[:30], getattr(blocks[i], 'hl', None)) if ln is None else (label_of(ln), round(ln.sz,1), round(ln.left, 1), round(ln.right, 1), round(ln.L0, 1), round(ln.R0, 1), round(ln.b.clip.x0), ''.join(w['t'] for w in ln.words)[:25]))
         print('  P', paragraphs(lines))
     for para in paragraphs(lines):
         WHY[0] = None
         ok = plan_para(lines, para)
         if not ok and WHY[0]:
             FAILS.append((WHY[0], blocks[para[0]].e if hasattr(blocks[para[0]], 'e') else '', ' / '.join(''.join(w['t'] for w in lines[i].words)[:30] for i in para)))
-        if ok:
-            n += 1
-            # 문단 바로 밑의 글자 없는 얇은 띠(마지막 줄 밑줄이 걸림): 마지막 줄 조각과 같이 옮긴다
-            i = para[-1]
+        if not ok:
+            continue
+        n += 1
+        OKS.append(' / '.join(''.join(w['t'] for w in lines[i].words)[:20] for i in para))
+        # 줄에 딸린 얇은 띠(밑줄)도 그 줄 낱말 조각과 같은 자리로 옮긴다. 틀(본문 칸 밖)은 얇은 띠 제자리에
+        for i in para:
+            tb = att.get(i)
+            if tb is None:
+                continue
             last = lines[i].b
-            if i + 1 < len(blocks):
-                tb = blocks[i + 1]
-                if isinstance(tb, Strip) and not tb.t.strip() and not tb.vs and tb.p == last.p and \
-                        abs(tb.clip.y0 - last.clip.y1) < .6 and tb.clip.height < 8:
-                    for j in para:
-                        b = lines[j].b
-                        add = [(tb.p, fitz.Rect(rc.x0, tb.clip.y0, rc.x1, tb.clip.y1), dest, dy + (tb.clip.y0 - last.clip.y0), tb)
-                               for p, rc, dest, dy, srcs in b.chunks if srcs is last]
-                        b.chunks = b.chunks + add
-                    tb.chunks = []
+            lc = last.clip
+            for j in para:
+                b = lines[j].b
+                add = [(tb.p, fitz.Rect(rc.x0, tb.clip.y0, rc.x1, tb.clip.y1), dest, dy + (tb.clip.y0 - lc.y0), tb)
+                       for p, rc, dest, dy, srcs in b.chunks
+                       if srcs is last and not (abs(rc.x0 - lc.x0) < .01 or abs(rc.x1 - lc.x1) < .01)]
+                b.chunks = b.chunks + add
+            L0, R0 = lines[i].L0, lines[i].R0
+            c = tb.clip
+            tb.chunks = []
+            if L0 > c.x0 + .5:
+                tb.chunks.append((tb.p, fitz.Rect(c.x0, c.y0, L0 + .6, c.y1), c.x0, 0, tb))
+            if R0 < c.x1 - .5:
+                tb.chunks.append((tb.p, fitz.Rect(R0 - .6, c.y0, c.x1, c.y1), R0 - .6, 0, tb))
+            tb.vs = [v for v in tb.vs if not (L0 + .5 < v[0] < R0 - .5)]
     return n
