@@ -7,7 +7,7 @@ show_pdf_page는 원본 쪽 전체 내용을 띠마다 다시 그리게 하므�
 import re
 import fitz
 
-VER = 3          # 다듬는 방식이 바뀌면 올림 → 저장해 둔 사본을 다시 만든다
+VER = 6          # 다듬는 방식이 바뀌면 올림 → 저장해 둔 사본을 다시 만든다
 M = 4.0          # 띠 바깥 여유(이 안의 내용은 남겨 두고 자르기만)
 _T = {}          # 원본 문서 id → (다듬은 사본 문서, {띠 키: 사본 쪽})
 
@@ -137,12 +137,110 @@ def _trim_page(src, td, base, wm, p, clip):
                         text=fitz.PDF_REDACT_TEXT_REMOVE)
     xs = tp.get_contents()
     c = b'\n'.join(td.xref_stream(x) for x in xs)
-    c2 = _clean(_fix(c, wm[p]))
+    c2 = _normw(_clean(_fix(c, wm[p])))
     if c2 != c:
         td.update_stream(xs[0], c2)
         for x in xs[1:]:
             td.update_stream(x, b'')
     return len(td) - 1
+
+
+LW = .55         # 원본 단위 곧은 선(상자·표·밑줄) 굵기: 원본은 .24~.6으로 제각각이라 한 굵기로 맞춘다
+LWMAX = .9       # 이보다 굵은 선(쪽 머리 장식 등)은 그대로
+
+
+def _normw(c):
+    """가로·세로 곧은 선만으로 된 획(S)의 굵기를 LW로 바꾼다(cm 배율 따라 맞춤). 굽은 선·그림은 그대로."""
+    st = [[1.0, 1.0]]                      # (선 굵기, cm 배율)
+    ins, segs, nseg = [], [], 0
+    start, ok, cur, first = None, True, None, None
+    intext = False
+    for op, args, a0, end in _ops(c):
+        try:
+            v = [float(a) for a in args if NUMRE.match(a)]
+        except ValueError:
+            v = []
+        if op == b'q':
+            st.append(list(st[-1]))
+        elif op == b'Q':
+            if len(st) > 1:
+                st.pop()
+        elif op == b'cm' and len(v) >= 6:
+            a, b, cc, d = v[-6:-2]
+            st[-1][1] *= abs(a * d - b * cc) ** .5 or 1.0
+        elif op == b'w' and v:
+            st[-1][0] = v[-1]
+        elif op == b'BT':
+            intext = True
+        elif op == b'ET':
+            intext = False
+        elif intext:
+            continue
+        elif op == b'm' and len(v) >= 2:
+            if start is None:
+                start, ok, nseg = a0, True, 0
+            cur = first = (v[-2], v[-1])
+        elif op == b'l' and len(v) >= 2:
+            nseg += 1
+            if cur is None or not (abs(v[-2] - cur[0]) < 1e-3 or abs(v[-1] - cur[1]) < 1e-3):
+                ok = False
+            cur = (v[-2], v[-1])
+        elif op == b're':
+            if start is None:
+                start, ok, nseg = a0, True, 0
+            nseg += 2
+        elif op in (b'c', b'v', b'y'):
+            ok = False
+        elif op == b'h':
+            pass
+        elif op in (b'S', b's'):
+            w, sc = st[-1]
+            if start is not None and ok and nseg == 1 and abs(sc - 1) < 1e-6 and first is not None:
+                segs.append((start, end, first, cur))
+            if start is not None and ok and 0 < w * sc <= LWMAX:
+                ins.append((start, b' %g w ' % (LW / sc)))
+                ins.append((end, b' %g w ' % w))
+            start = cur = None
+        elif op in PAINT or op in (b'n', b'W', b'W*', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*'):
+            if op not in (b'W', b'W*'):
+                start = cur = None
+    # 겹선(같은 길이 곧은 선 두 개가 1.6 안쪽으로 나란함, 표 머리 밑 이중선 등) → 하나만 남김
+    dels, moves, moved = set(), [], set()
+    for i, (s1, e1, a1, b1) in enumerate(segs):
+        for s2, e2, a2, b2 in segs[i + 1:]:
+            if (s2, e2) in dels or (s1, e1) in dels:
+                continue
+            h1, h2 = abs(a1[1] - b1[1]) < 1e-3, abs(a2[1] - b2[1]) < 1e-3
+            if h1 and h2:
+                L1, L2 = sorted((a1[0], b1[0])), sorted((a2[0], b2[0]))
+                gap = abs(a1[1] - a2[1])
+            elif not h1 and not h2 and abs(a1[0] - b1[0]) < 1e-3 and abs(a2[0] - b2[0]) < 1e-3:
+                L1, L2 = sorted((a1[1], b1[1])), sorted((a2[1], b2[1]))
+                gap = abs(a1[0] - a2[0])
+            else:
+                continue
+            if .3 < gap <= 1.6 and L1[1] - L1[0] > 30 and abs(L1[0] - L2[0]) < .6 and abs(L1[1] - L2[1]) < .6:
+                dels.add((s2, e2))
+                # 남는 선은 두 선 가운데로 옮긴다(표 머리 칠이 한 선 밖으로 비죽 남지 않게)
+                dx, dy = (0, (a2[1] - a1[1]) / 2) if h1 else ((a2[0] - a1[0]) / 2, 0)
+                if s1 not in moved:
+                    moved.add(s1)
+                    moves.append((s1, b' q 1 0 0 1 %.3f %.3f cm ' % (dx, dy)))
+                    moves.append((e1, b' Q '))
+    if not ins and not dels:
+        return c
+    ev = [(p, 0, s_) for p, s_ in moves + ins] + [(a, 1, b) for a, b in dels]
+    out, pos = [], 0
+    for p, kind, x in sorted(ev, key=lambda t: (t[0], t[1])):
+        if p < pos:
+            continue
+        out.append(c[pos:p])
+        if kind == 0:
+            out.append(x); pos = p
+        else:
+            out.append(b' '); pos = x
+    out.append(c[pos:])
+    return b''.join(out)
 
 
 PAINT = {b'S', b's', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*', b'sh', b'Do', b'EI'} | SHOWS

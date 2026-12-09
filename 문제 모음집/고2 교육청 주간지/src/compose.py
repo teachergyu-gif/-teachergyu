@@ -44,10 +44,45 @@ def sclip(d, u, s):
     return c
 
 
+def fix_caps(d, U):
+    """상자(link) 첫 줄 위·끝 줄 아래에 원본 가로선(상자 윗변·밑변)이 띠 밖에 따로 있으면 그 줄 띠를 선까지 늘린다.
+    (띠로 뽑히지 않아 지문 상자 윗선·아랫선이 빠지던 것)"""
+    for x in U['units']:
+        ss = x['strips']
+        for i, s in enumerate(ss):
+            lk = s.get('link')
+            if not lk or len(lk) < 2 or s.get('hl') or not s['t'].strip():
+                continue
+            pv = ss[i - 1] if i > 0 else None
+            nx = ss[i + 1] if i + 1 < len(ss) else None
+            span = lambda x0, x1: x0 <= lk[0] + 2 and x1 >= lk[-1] - 2
+            if pv is None or (not pv.get('link') and not pv.get('hl')):
+                lim = pv['y1'] if pv is not None and pv['p'] == s['p'] else s['y0'] - 8
+                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and max(lim, s['y0'] - 8) < y < s['y0']]
+                if c:
+                    y = max(c)
+                    for v in s.get('vs') or []:      # 옆선도 윗선까지 늘림(틀로 알아보게)
+                        if v[1] <= s['y0'] + .8:
+                            v[1] = min(v[1], y)
+                    s['y0'] = y - .5
+                    s['caps'] = s.get('caps', []) + [y]
+            if nx is None or (not nx.get('link') and not nx.get('hl')):
+                lim = nx['y0'] if nx is not None and nx['p'] == s['p'] else s['y1'] + 8
+                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and s['y1'] < y < min(lim, s['y1'] + 8)]
+                if c:
+                    y = min(c)
+                    for v in s.get('vs') or []:      # 옆선도 아랫선까지 늘림(틀로 알아보게)
+                        if v[2] >= s['y1'] - .8:
+                            v[2] = max(v[2], y)
+                    s['y1'] = y + .5
+                    s['caps'] = s.get('caps', []) + [y]
+
+
 def src(e):
     if e not in SRC:
         SRC[e] = fitz.open(f'{ROOT}/raw/{e}.pdf')
         UNITS[e] = json.load(open(f'{H0}/units/{e}.json'))
+        fix_caps(SRC[e], UNITS[e])
         os.makedirs(f'{H0}/trim', exist_ok=True)
         prepare(f'{H0}/trim/{e}.pdf', SRC[e], [(s['p'], sclip(SRC[e], UNITS[e], s)) for x in UNITS[e]['units'] for s in x['strips']])
     return SRC[e], UNITS[e]
@@ -69,6 +104,12 @@ def text(page, x, y, s, f='sq', size=9, color=(0, 0, 0), align='l', spacing=0):
 
 
 _XR, _REG = {}, set()
+
+
+def lw(w):
+    """원본 곧은 선 굵기 → 맞춘 굵기(trim.LW와 같게)"""
+    import trim
+    return trim.LW if 0 < w <= trim.LWMAX else w
 
 
 def chunk_ops(page, td, tp, items):
@@ -182,6 +223,7 @@ class Strip:
         self.chunks = None          # 발문 줄바꿈 다듬기(stemfix): 낱말 조각을 옮겨 그림
         self.link = s.get('link')
         self.fr = s.get('fr')
+        self.caps = s.get('caps') or []    # 원본에서 띠 끝에 덧붙인 상자 윗선·아랫선 y
         self.vs = [[x, a, min(b, self.clip.y1), w, c] for x, a, b, w, c in (s.get('vs') or [])
                    if self.clip.x0 - .5 <= x <= self.clip.x1 + .5 and a < self.clip.y1]
         if s.get('hl') and self.vs:
@@ -233,7 +275,7 @@ class Strip:
         out = []
         for sx, a, b, w, col in self.vs:
             if (end == 0 and a <= self.clip.y0 + .8) or (end == 1 and b >= self.clip.y1 - .8):
-                out.append(((sx - self.clip.x0) * self.k, w * self.k, tuple(col) if len(col) == 3 else (col[0],) * 3))
+                out.append(((sx - self.clip.x0) * self.k, lw(w) * self.k, tuple(col) if len(col) == 3 else (col[0],) * 3))
         return out
 
     def draw(self, page, x, y):
@@ -254,7 +296,7 @@ class Strip:
                 chunk_ops(page, td, tp, items)
             for x0, x1, yd, w in self.bridges:      # 줄이 바뀌어 한 줄에 모인 밑줄 사이 잇기
                 page.draw_line((x + (x0 - self.clip.x0) * k, y + yd * k), (x + (x1 - self.clip.x0) * k, y + yd * k),
-                               color=(0, 0, 0), width=w * k)
+                               color=(0, 0, 0), width=lw(w) * k)
         else:
             td, tp = trimmed(d, self.p, self.clip)
             page.show_pdf_page(r, td, tp, clip=self.clip)
@@ -268,7 +310,7 @@ class Strip:
                 sx = sx + m[0]
             X = x + (sx - self.clip.x0) * self.k
             page.draw_line((X, y + (a - self.clip.y0) * self.k), (X, y + (b - self.clip.y0) * self.k),
-                           color=tuple(col) if len(col) == 3 else (col[0],) * 3, width=w * self.k)
+                           color=tuple(col) if len(col) == 3 else (col[0],) * 3, width=lw(w) * self.k)
         for n, a, b_, c_, d_ in self.refs:
             if n in self.renum:
                 k = self.k
@@ -741,7 +783,8 @@ class Layout:
         top = self.at_top()
         if not top:
             self.y += gap
-        if self.y + b.h > BOT + 2:
+        rulestrip = isinstance(b, Strip) and b.hl and not b.t.strip()
+        if self.y + b.h > BOT + (b.h / 2 + 1.3 if rulestrip else 2.6):
             print('  !! 넘침', self.issue, self.npage, round(self.y + b.h - BOT, 1), 'pt')
         if self.rec is not None:
             ck = (self.npage, self.col)
@@ -876,7 +919,11 @@ class Layout:
         for t, b in enumerate(blocks):
             g = ugap if t == 0 else b.gap
             if not self.at_top():
-                if self.room() < b.h + g:
+                # 상자를 닫는 끝 가로선 띠(선은 띠 가운데)는 앞 줄과 같은 단에 둔다(간격을 줄이고 띠 아래 여백은 단 끝을 살짝 넘겨서라도)
+                rule_end = t == n - 1 and isinstance(b, Strip) and not b.t.strip() and getattr(b, 'hl', False)
+                if rule_end and self.room() < b.h + g and self.room() >= b.h / 2 - 1.2:
+                    g = max(0.0, min(g, self.room() - b.h))
+                if self.room() < b.h + g and not (rule_end and self.room() >= b.h / 2 - 1.2):
                     self.next_col()
                 elif t + 1 < n and blocks[t + 1].link and not b.link and \
                         self.room() < b.h + g + blocks[t + 1].h + blocks[t + 1].gap:

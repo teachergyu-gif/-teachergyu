@@ -443,6 +443,10 @@ def make_chunks(L, j, items):
         out.append((tgt.b.p, fitz.Rect(c.x0, c.y0, tgt.L0 + .6, c.y1), c.x0, 0, tgt.b))
     if tgt.R0 < c.x1 - .5:
         out.append((tgt.b.p, fitz.Rect(tgt.R0 - .6, c.y0, c.x1, c.y1), tgt.R0 - .6, 0, tgt.b))
+    # 띠 끝에 덧붙인 상자 윗선·아랫선은 제자리(낱말 조각으로 잘리지 않게 통째로)
+    for y in getattr(tgt.b, 'caps', []):
+        y0, y1 = max(c.y0, y - .6), min(c.y1, y + .6)
+        out.append((tgt.b.p, fitz.Rect(tgt.L0 - .6, y0, tgt.R0 + .6, y1), tgt.L0 - .6, y0 - c.y0, tgt.b))
     # 같은 원본 줄에서 이어진 조각이 같은 거리만큼 옮겨지면 한 조각으로
     runs = []
     for it in items:
@@ -485,7 +489,14 @@ def make_chunks(L, j, items):
             z = x1 + max(.15, min(gr_src, gr_new) / 2)
         a, z = max(a, src.L0 + .6), min(z, src.R0 - .6)
         dy = (tgt.base - tgt.b.clip.y0) - (src.base - src.b.clip.y0)
-        out.append((src.b.p, fitz.Rect(a, src.b.clip.y0, z, src.b.clip.y1), a + r['dx'], dy, src.b))
+        # 띠 끝에 덧붙인 상자 윗선·아랫선은 낱말 조각에 넣지 않는다(옮긴 낱말에 선 토막이 따라가지 않게)
+        ya, yz = src.b.clip.y0, src.b.clip.y1
+        for y in getattr(src.b, 'caps', []):
+            if y > src.base:
+                yz = min(yz, y - .6)
+            else:
+                ya = max(ya, y + .6)
+        out.append((src.b.p, fitz.Rect(a, ya, z, yz), a + r['dx'], dy + (ya - src.b.clip.y0), src.b))
     return out
 
 
