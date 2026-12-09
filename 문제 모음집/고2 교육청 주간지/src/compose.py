@@ -33,12 +33,21 @@ def qclip(u, s):
     return fitz.Rect(cx0, s['y0'], cx0 + sw, s['y1'])
 
 
+def sclip(d, u, s):
+    """qclip + 쪽 맨 아래 띠가 원본 쪽 번호 상자의 윗부분까지 물고 들어오면 그 앞에서 자른다(이상한 줄)"""
+    c = qclip(u, s)
+    fb = footer_box(d, s['p'])
+    if fb and c.y0 < fb.y0 < c.y1 < fb.y0 + 4 and c.x0 < fb.x1 and fb.x0 < c.x1:
+        c.y1 = fb.y0 - 1.0     # 상자 선 굵기(0.6pt)의 반까지 비켜서
+    return c
+
+
 def src(e):
     if e not in SRC:
         SRC[e] = fitz.open(f'{ROOT}/raw/{e}.pdf')
         UNITS[e] = json.load(open(f'{H0}/units/{e}.json'))
         os.makedirs(f'{H0}/trim', exist_ok=True)
-        prepare(f'{H0}/trim/{e}.pdf', SRC[e], [(s['p'], qclip(UNITS[e], s)) for x in UNITS[e]['units'] for s in x['strips']])
+        prepare(f'{H0}/trim/{e}.pdf', SRC[e], [(s['p'], sclip(SRC[e], UNITS[e], s)) for x in UNITS[e]['units'] for s in x['strips']])
     return SRC[e], UNITS[e]
 
 
@@ -131,11 +140,7 @@ class Strip:
     def __init__(self, e, s, numbox=None, newno=None, gapbefore=0):
         d, u = src(e)
         self.e, self.p = e, s['p']
-        self.clip = qclip(u, s)
-        # 쪽 맨 아래 띠가 원본 쪽 번호 상자의 윗부분까지 물고 들어오면 그 앞에서 자른다(이상한 줄)
-        fb = footer_box(d, self.p)
-        if fb and self.clip.y0 < fb.y0 < self.clip.y1 < fb.y0 + 4 and self.clip.x0 < fb.x1 and fb.x0 < self.clip.x1:
-            self.clip.y1 = fb.y0 - .3
+        self.clip = sclip(d, u, s)
         self.k = CW / self.clip.width
         self.h = self.clip.height * self.k
         self.numbox, self.newno = numbox, newno
@@ -1142,3 +1147,5 @@ if __name__ == '__main__':
     iss = json.load(open(sys.argv[1]))
     a = sys.argv[3:5]
     build(iss, sys.argv[2], *(int(x) for x in a))
+    if os.environ.get('DRAWNLOG'):
+        json.dump(DRAWN, open(os.environ['DRAWNLOG'], 'w'))
