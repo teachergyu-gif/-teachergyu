@@ -49,6 +49,8 @@ def page_draw(d, p):
         hl, bx, ink = [], [], []
         for dr in d[p].get_drawings():
             r = dr['rect']
+            if dr.get('type') == 'f' and dr.get('fill') and min(dr['fill']) > .95:
+                continue                   # 흰 바탕 칠(글줄 뒤에 깔린 것): 보이지 않음
             for it in dr['items']:
                 if it[0] == 'l':
                     a, b = it[1], it[2]
@@ -214,7 +216,7 @@ def paragraphs(lines):
             pg = grp[gkey(pv)]
             full = pv.right >= pg['R'] - 2.0 and pv.R0 - pg['R'] < pv.sz * 2.5
             lab = label_of(ln) is not None or ln.b.numbox
-            near = abs(ln.left - g['L']) < 1.6 or (hang is not None and min(abs(ln.left - hx - (g['L'] - hang[1])) for hx in hang[0]) < 1.6) \
+            near = abs(ln.left - g['L']) < 1.6 or abs(ln.left - pv.left) < 1.0 or (hang is not None and min(abs(ln.left - hx - (g['L'] - hang[1])) for hx in hang[0]) < 1.6) \
                 or (len(cur) > 1 and abs(ln.left - lines[cur[-1]].left) < 1.6 and lines[cur[-1]].left - pg['L'] == ln.left - g['L'])
             if full and not lab and near and ln.b.gap < pv.sz * 1.6:
                 start = False
@@ -294,7 +296,7 @@ def plan_para(lines, idx):
         fixed, nst = 0.0, 0
         for i in range(a, b - 1):
             t, g = toks[i]['gap']
-            if t == 'sp':
+            if t in ('sp', 'ul', 'ulx'):
                 nst += 1
             else:
                 fixed += g
@@ -395,8 +397,8 @@ def plan_para(lines, idx):
                     x += w['x1'] - w['x0']
             if i < b - 1:
                 tp, g = t['gap']
-                gw = g if tp != 'sp' else s
-                if tp == 'ulx':
+                gw = s if tp in ('sp', 'ul', 'ulx') else g
+                if tp in ('ul', 'ulx'):
                     j0, w0 = t['pieces'][-1]
                     u = [q for q in L[j0].ul if q[0] <= L[j0].words[w0]['x1'] + .5 and q[1] >= L[j0].words[w0]['x1'] - .5]
                     if u:
