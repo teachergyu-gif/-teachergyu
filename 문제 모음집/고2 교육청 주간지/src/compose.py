@@ -204,8 +204,9 @@ class Strip:
     def draw(self, page, x, y):
         d, _ = src(self.e)
         r = fitz.Rect(x, y, x + self.clip.width * self.k, y + self.h)
-        if self.chunks:
-            DRAWN.append((page.number, x, y))
+        if self.chunks is not None:
+            if self.chunks:
+                DRAWN.append((page.number, x, y))
             k = self.k
             for p, rc, dest, dy, srcs in self.chunks:
                 td, tp = trimmed(d, p, srcs.clip)
@@ -216,6 +217,12 @@ class Strip:
             page.show_pdf_page(r, td, tp, clip=self.clip)
         # 세로 선분(상자 옆선·괄호선)은 다시 그린다: 원본에서 단 경계에 걸려 안 보이던 선도 살린다
         for sx, a, b, w, col in self.vs:
+            if self.chunks is not None:
+                # 발문 줄바꿈 다듬기로 옮긴 띠: 낱말 상자 옆선도 그 낱말 조각과 같이 옮긴다
+                m = [dest - rc.x0 for p, rc, dest, dy, srcs in self.chunks if srcs is self and rc.x0 - .5 <= sx <= rc.x1 + .5]
+                if not m:
+                    continue
+                sx = sx + m[0]
             X = x + (sx - self.clip.x0) * self.k
             page.draw_line((X, y + (a - self.clip.y0) * self.k), (X, y + (b - self.clip.y0) * self.k),
                            color=tuple(col) if len(col) == 3 else (col[0],) * 3, width=w * self.k)
@@ -542,15 +549,24 @@ def fix_stem(d, sb):
     import stemfix
     st = []
     for b in sb[:5]:
-        if not isinstance(b, Strip) or b.vs or b.refs or b.t.strip().startswith(('①', '<', '〈', '＜')):
+        if not isinstance(b, Strip) or b.refs or b.t.strip().startswith(('①', '<', '〈', '＜')):
+            return
+        # 세로선은 줄 안 낱말 상자의 옆선만 허용(상자째 옮김) — 상자·괄호선이 띠 가장자리에 있으면 손대지 않음
+        if any(not (b.clip.x0 + 6 < v[0] < b.clip.x1 - 6) for v in b.vs):
             return
         st.append(b)
         if '?' in b.t or '？' in b.t:
             break
     else:
         return
+    # 발문 바로 밑의 글자 없는 얇은 띠(‘않은’ 밑줄이 여기 걸림): 발문과 같이 옮긴다
+    tail = None
+    j = len(st)
+    if j < len(sb) and isinstance(sb[j], Strip) and not sb[j].t.strip() and sb[j].h < 8 * sb[j].k \
+            and sb[j].p == st[-1].p and abs(sb[j].clip.y0 - st[-1].clip.y1) < .6 and not sb[j].vs:
+        tail = sb[j]
     if len(st) >= 2:
-        k = stemfix.plan(d, st, True)
+        k = stemfix.plan(d, st, True, tail)
         if k:
             STEMFIX.append((st[0].e, st[0].newno, k))
 
