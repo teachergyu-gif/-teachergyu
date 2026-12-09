@@ -4,6 +4,7 @@ import sys, json, os, fitz
 from trim import trimmed, prepare
 import hset
 import reflow
+reflow.SQUEEZE += ['부인이 시비로 하여금 양생의 거문고를']   # 한 줄로 조여 작품 제목까지 한 단에(사용자 요청: 구운몽)
 import re
 
 H0 = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +21,7 @@ ML = 28.0; GAP = 17.0
 CW = (PW - 2 * ML - GAP) / 2
 TOP1, TOP = 112.0, 64.0          # 회 첫 쪽 / 다른 쪽 본문 시작
 BOT = 792.0                     # 본문 끝
+TAILOVER = 10.0                 # 지문 끝 작품 제목 줄이 단 끝을 넘어도 되는 만큼
 CIRC = '①②③④⑤'
 EXNAME = lambda e: f"{e[:4]}학년도 {int(e[5:])}월 고2 학력평가"
 
@@ -51,14 +53,20 @@ def fix_caps(d, U):
         ss = x['strips']
         for i, s in enumerate(ss):
             lk = s.get('link')
+            byfr = False
+            if (not lk or len(lk) < 2) and s.get('fr') and len(s['fr']) >= 2:
+                lk, byfr = s['fr'], True      # 이음은 없고 틀만: 옆선이 그 가로선에서 끝나야(상자가 닫힘) 붙인다
             if not lk or len(lk) < 2 or s.get('hl') or not s['t'].strip():
                 continue
+            V = vlines(d, s['p'])
+            closes = lambda y, top: any(abs(vx - lk[0]) < 1.2 and abs((vy0 if top else vy1) - y) < 1.2 for vx, vy0, vy1 in V)
             pv = ss[i - 1] if i > 0 else None
             nx = ss[i + 1] if i + 1 < len(ss) else None
             span = lambda x0, x1: x0 <= lk[0] + 2 and x1 >= lk[-1] - 2
             if pv is None or (not pv.get('link') and not pv.get('hl')):
                 lim = pv['y1'] if pv is not None and pv['p'] == s['p'] else s['y0'] - 8
-                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and max(lim, s['y0'] - 8) < y < s['y0']]
+                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and max(lim, s['y0'] - 8) < y < s['y0']
+                     and (not byfr or closes(y, True))]
                 if c:
                     y = max(c)
                     for v in s.get('vs') or []:      # 옆선도 윗선까지 늘림(틀로 알아보게)
@@ -68,7 +76,8 @@ def fix_caps(d, U):
                     s['caps'] = s.get('caps', []) + [y]
             if nx is None or (not nx.get('link') and not nx.get('hl')):
                 lim = nx['y0'] if nx is not None and nx['p'] == s['p'] else s['y1'] + 8
-                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and s['y1'] < y < min(lim, s['y1'] + 8)]
+                c = [y for y, x0, x1 in hlines(d, s['p']) if span(x0, x1) and s['y1'] < y < min(lim, s['y1'] + (10 if byfr else 8))
+                     and (not byfr or closes(y, False))]
                 if c:
                     y = min(c)
                     for v in s.get('vs') or []:      # 옆선도 아랫선까지 늘림(틀로 알아보게)
@@ -104,6 +113,125 @@ def fix_gaps(d, U):
                     pv['y1'] = max(pv['y1'], y1)
 
 
+def fix_longv(d, U):
+    """쪽 높이의 40%가 넘는 긴 상자 옆선(긴 <보기> 상자 등)은 추출 때 단 구분선으로 여겨 빠졌다 →
+    그 선이 지나는 띠마다 옆선(vs)·틀(fr)·이음(link)으로 다시 넣는다(띠 사이 틈에서 옆선이 끊기지 않게)."""
+    LV = {}
+    for x in U['units']:
+        for s in x['strips']:
+            p = s['p']
+            if p not in LV:
+                pg = d[p]
+                H = pg.rect.height
+                LV[p] = []
+                for dr in pg.get_drawings():
+                    r = dr['rect']
+                    if r.width < 2 and r.height > H * .4 and len(dr['items']) == 1 and dr['items'][0][0] == 'l' \
+                            and abs((r.x0 + r.x1) / 2 - s['mid']) > 2:
+                        xv = round((r.x0 + r.x1) / 2, 1)
+                        if all(abs(xv - q[0]) > .3 for q in LV[p]):
+                            LV[p].append((xv, r.y0, r.y1, round(dr.get('width') or .3, 2),
+                                          [round(v, 3) for v in (dr.get('color') or (0, 0, 0))]))
+    if not any(LV.values()):
+        return
+    for x in U['units']:
+        prev = None
+        for s in x['strips']:
+            vl = [v for v in LV.get(s['p'], []) if (v[0] < s['mid']) == (s['c'] == 0)]
+            for xv, v0, v1, w, col in vl:
+                if v0 < s['y1'] - .3 and v1 > s['y0'] + .3:
+                    vs = s.get('vs') or []
+                    if not any(abs(q[0] - xv) < .3 for q in vs):
+                        vs.append([xv, round(max(v0, s['y0']), 2), round(min(v1, s['y1']), 2), w, col])
+                        s['vs'] = sorted(vs)
+                    if v0 <= s['y0'] + 3 and v1 >= s['y1'] - 3:
+                        s['fr'] = sorted(set((s.get('fr') or []) + [xv]))
+                    if prev is not None and prev['p'] == s['p'] and prev['c'] == s['c'] and v0 <= prev['y1'] and v1 >= s['y0']:
+                        s['link'] = sorted(set((s.get('link') or []) + [xv]))
+            prev = s
+
+
+COLHEAD = re.compile(r'^(?:[Ⓐ-Ⓩⓐ-ⓩ㉠-㉯㉮-㉻]|\((?:[가-힣]|[A-Za-z])\)|\[[A-Za-z가-힣]\]|[A-Za-z가-힣])$')
+
+
+def align_cols(blocks):
+    """'Ⓐ Ⓑ' 같은 머리 줄 아래 ①~⑤ 선지가 칸으로 나뉜 것: 각 칸을 머리 기호 아래 가운데로 옮긴다."""
+    def tlines(b, gapmin):
+        """띠 안 글줄마다 [y0, y1, 토막들]: 토막 = [x0, x1, 글자]"""
+        sd, _ = src(b.e)
+        td, tp = trimmed(sd, b.p, b.clip)
+        cs = []
+        for bl in td[tp].get_text('rawdict', clip=b.clip)['blocks']:
+            for l in bl.get('lines', []):
+                for sp in l['spans']:
+                    for c in sp['chars']:
+                        r = fitz.Rect(c['bbox'])
+                        if c['c'].strip() and b.clip.x0 <= (r.x0 + r.x1) / 2 <= b.clip.x1 and b.clip.y0 <= (r.y0 + r.y1) / 2 <= b.clip.y1:
+                            cs.append((r, c['c']))
+        lines = []
+        for r, ch in sorted(cs, key=lambda q: (q[0].y0 + q[0].y1) / 2):
+            m = (r.y0 + r.y1) / 2
+            if lines and abs(m - lines[-1][3]) < 4:
+                lines[-1][2].append((r.x0, r.x1, ch)); lines[-1][0] = min(lines[-1][0], r.y0); lines[-1][1] = max(lines[-1][1], r.y1)
+            else:
+                lines.append([r.y0, r.y1, [(r.x0, r.x1, ch)], m])
+        out = []
+        for y0, y1, cc, _ in lines:
+            tk = []
+            for x0, x1, ch in sorted(cc):
+                if tk and x0 - tk[-1][1] < gapmin:
+                    tk[-1] = [tk[-1][0], max(tk[-1][1], x1), tk[-1][2] + ch]
+                else:
+                    tk.append([x0, x1, ch])
+            out.append([y0, y1, tk])
+        return out
+    i = 0
+    while i < len(blocks):
+        h = blocks[i]
+        if not (isinstance(h, Strip) and h.chunks is None and h.t.strip() and not h.vs and len(h.t.replace(' ', '')) <= 12):
+            i += 1
+            continue
+        hl_ = tlines(h, 4)
+        ht = hl_[0][2] if len(hl_) == 1 else []
+        if not (2 <= len(ht) <= 4 and all(COLHEAD.match(t[2]) for t in ht)):
+            i += 1
+            continue
+        hc = [(t[0] + t[1]) / 2 for t in ht]
+        rows, j = [], i + 1
+        while j < len(blocks) and isinstance(blocks[j], Strip) and blocks[j].chunks is None and \
+                blocks[j].t.lstrip()[:1] in '①②③④⑤' and blocks[j].clip.x0 == h.clip.x0:
+            tl = tlines(blocks[j], 9)
+            if not tl or any(len(tk) != len(ht) + 1 or tk[0][2][:1] not in '①②③④⑤' for _, _, tk in tl):
+                break
+            rows.append((blocks[j], tl))
+            j += 1
+        if len(rows) >= 2 and sum(len(tl) for _, tl in rows) >= 3:
+            plan, allok = [], True
+            for b, tl in rows:
+                for y0, y1, tk in tl:
+                    cells = tk[1:]
+                    dest = [c - (t[1] - t[0]) / 2 for c, t in zip(hc, cells)]
+                    ok = dest[0] > tk[0][1] + 4 and all(dest[q] + cells[q][1] - cells[q][0] + 6 < dest[q + 1] for q in range(len(cells) - 1)) \
+                        and dest[-1] + cells[-1][1] - cells[-1][0] < b.clip.x1 - 1
+                    allok = allok and ok
+            if allok:
+                for b, tl in rows:
+                    c = b.clip
+                    ch = []
+                    for li, (y0, y1, tk) in enumerate(tl):
+                        ya = c.y0 if li == 0 else (tl[li - 1][1] + y0) / 2
+                        yz = c.y1 if li == len(tl) - 1 else (y1 + tl[li + 1][0]) / 2
+                        cells = tk[1:]
+                        dest = [cc - (t[1] - t[0]) / 2 for cc, t in zip(hc, cells)]
+                        ch.append((b.p, fitz.Rect(c.x0, ya, tk[1][0] - 1.5, yz), c.x0, ya - c.y0, b))
+                        for t, x in zip(cells, dest):
+                            ch.append((b.p, fitz.Rect(t[0] - 1.5, ya, t[1] + 1.5, yz), x - 1.5, ya - c.y0, b))
+                    b.chunks = ch
+            i = j
+        else:
+            i += 1
+
+
 def fix_thin(d, U):
     """두 글줄 사이의 글자 없는 얇은 가로선 띠가 이웃 줄 낱말 상자의 윗선(옆선이 다음 줄 안에서 끝남)이나
     아랫선(옆선이 앞 줄 안에서 시작)뿐이면 그 줄 띠에 합친다(문단이 끊기거나 상자 선이 조각나지 않게)."""
@@ -117,7 +245,7 @@ def fix_thin(d, U):
             if s.get('hl') and not s['t'].strip() and pv is not None and nx is not None and \
                     pv['t'].strip() and nx['t'].strip() and pv['p'] == s['p'] == nx['p'] and \
                     abs(s['y0'] - pv['y1']) < .6 and abs(nx['y0'] - s['y1']) < .6:
-                hs = [(y, x0, x1) for y, x0, x1 in hlines(d, s['p']) if s['y0'] - .3 <= y <= s['y1'] + .3]
+                hs = [(y, x0, x1) for y, x0, x1, w in reflow.page_draw(d, s['p'])[0] if s['y0'] - .3 <= y <= s['y1'] + .3]
                 V = vlines(d, s['p'])
                 def ends(y, x0, x1):
                     return [(vy0, vy1) for vx, vy0, vy1 in V if (abs(vx - x0) < 1.2 or abs(vx - x1) < 1.2)
@@ -147,6 +275,7 @@ def src(e):
     if e not in SRC:
         SRC[e] = fitz.open(f'{ROOT}/raw/{e}.pdf')
         UNITS[e] = json.load(open(f'{H0}/units/{e}.json'))
+        fix_longv(SRC[e], UNITS[e])
         fix_caps(SRC[e], UNITS[e])
         fix_gaps(SRC[e], UNITS[e])
         fix_thin(SRC[e], UNITS[e])
@@ -362,9 +491,9 @@ class Strip:
                     X0 = x + (dest - self.clip.x0) * k
                     items.append((rc, fitz.Rect(X0, y + dy * k, X0 + rc.width * k, y + dy * k + rc.height * k), k))
                 chunk_ops(page, td, tp, items)
-            for x0, x1, yd, w in self.bridges:      # 줄이 바뀌어 한 줄에 모인 밑줄 사이 잇기
+            for x0, x1, yd, w in self.bridges:      # 줄이 바뀌어 한 줄에 모인 밑줄 사이 잇기(밑줄은 원본 굵기 그대로)
                 page.draw_line((x + (x0 - self.clip.x0) * k, y + yd * k), (x + (x1 - self.clip.x0) * k, y + yd * k),
-                               color=(0, 0, 0), width=lw(w) * k)
+                               color=(0, 0, 0), width=w * k)
         else:
             td, tp = trimmed(d, self.p, self.clip)
             page.show_pdf_page(r, td, tp, clip=self.clip)
@@ -746,8 +875,10 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         ss = unit['strips']
         pc = lambda s: (s['p'], s['c'])
         # 원본 단 경계에서 상자를 닫던 가로선(글자 없는 얇은 띠)은 버린다 — 이어 붙이면 지문 가운데 선이 생김
+        # (다음 단 첫 띠가 상자 틀을 이어받을 때만: 상자가 단 끝에서 실제로 닫히면 아랫선을 둔다)
+        boxy = lambda t: bool(t.get('fr') or t.get('vs') or t.get('link'))
         keep = [s for i, s in enumerate(ss) if not (s.get('hl') and 0 < i < len(ss) - 1 and
-                (pc(ss[i + 1]) != pc(s) or pc(ss[i - 1]) != pc(s)))]
+                ((pc(ss[i + 1]) != pc(s) and boxy(ss[i + 1])) or (pc(ss[i - 1]) != pc(s) and boxy(ss[i - 1]))))]
         # 끝에 붙은 글자 없는 띠: 문항 뒤 = 다음 상자 윗선('확인 사항' 상자 등)·빈 자리 → 버림
         # 지문 뒤 = 상자 아랫선이면 둔다(옆선으로 이어진 것), 빈 자리만 버림
         while len(keep) > 1 and not keep[-1]['t'].strip() and not keep[-1].get('link') and \
@@ -774,12 +905,30 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         blk = [tagline(0), Gen(fs * 1.55, lambda p, x, y: text(p, x, y + fs * 1.05, hs, 'mj', fs), 0)]
         pb = strips(psg, 2)
         REFLOW.append(reflow.reflow_blocks(d, pb, Strip))
+        pb = [b for b in pb if not getattr(b, 'gone', False)]
         blk += pb
         out.append(('passage', blk))
+        carry = None
         for q in qs:
+            # 문항 끝에 붙은 '※ … N번과 M번의 물음에 답하시오'와 딸린 <보기>는 다음 문항 앞으로(그 문항과 같은 단에)
+            ss = q['strips']
+            k = next((i for i, x in enumerate(ss) if i > 0 and x['t'].lstrip().startswith('※') and
+                      '물음에 답' in ''.join(y['t'] for y in ss[i:i + 3])), None)
+            if k is not None and q is not qs[-1]:
+                q, tail = dict(q, strips=ss[:k]), dict(q, strips=ss[k:])
+            else:
+                tail = None
             sb = strips(q, 0)
             sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
             REFLOW.append(reflow.reflow_blocks(d, sb, Strip))
+            align_cols(sb)
+            if carry:
+                sb[0].gap = 7
+                sb = carry + sb
+            carry = None
+            if tail:
+                carry = strips(tail, 0)
+                REFLOW.append(reflow.reflow_blocks(d, carry, Strip))
             out.append(('q', sb)); n += 1
         for _, bl in out:
             for b in bl:
@@ -790,6 +939,7 @@ def unit_blocks(e, kind, rng=None, no=None, num0=1):
         sb = strips(q, 0)
         sb[0] = Strip(e, q['strips'][0], q['numbox'], n); sb[0].link = None
         REFLOW.append(reflow.reflow_blocks(d, sb, Strip))
+        align_cols(sb)
         out.append(('q', [tagline(0)] + sb)); n += 1
     return out, n
 
@@ -852,7 +1002,7 @@ class Layout:
         if not top:
             self.y += gap
         rulestrip = isinstance(b, Strip) and b.hl and not b.t.strip()
-        if self.y + b.h > BOT + (b.h / 2 + 1.3 if rulestrip else 2.6):
+        if self.y + b.h > BOT + (b.h / 2 + 1.3 if rulestrip else 2.6) + (TAILOVER if getattr(self, 'tail_over', False) else 0):
             print('  !! 넘침', self.issue, self.npage, round(self.y + b.h - BOT, 1), 'pt')
         if self.rec is not None:
             ck = (self.npage, self.col)
@@ -894,6 +1044,7 @@ class Layout:
         이 단에 다 안 들어가면 통째로 다음 단으로. 단 하나보다 긴 것만 나누되 끝 줄 하나만 넘어가지 않게"""
         ugap = self.begin(kind, ugap)
         self.last = None
+        self.tail_over = False
         hh = [b.h + (ugap if i == 0 else b.gap) for i, b in enumerate(blocks)]
         total = sum(hh)
         full = BOT - TOP
@@ -968,6 +1119,7 @@ class Layout:
         """kind: 'passage'(지문, 늘 단 첫머리에서 시작) / 'q'(문항, 단에 다 들어가면 통째로)"""
         ugap = self.begin(kind, ugap)
         self.last = None
+        self.tail_over = False
         colh = BOT - self.top
         if kind == 'passage' and not self.at_top():
             self.next_col()
@@ -986,6 +1138,18 @@ class Layout:
         n = len(blocks)
         for t, b in enumerate(blocks):
             g = ugap if t == 0 else b.gap
+            # 지문 끝 작품 제목 줄(- 작가, 「작품」 -)만 다음 단으로 넘어가지 않게: 제목과 닫는 선은 단 끝을 TAILOVER까지 넘겨도 둔다
+            if kind == 'passage' and not self.at_top() and isinstance(b, Strip) and re.match(r'^\s*[-–—―]', b.t) and t > 0 and \
+                    all(isinstance(x, Strip) and not x.t.strip() for x in blocks[t + 1:]):
+                tail = b.h + sum(x.h for x in blocks[t + 1:])
+                if self.room() < tail + g and self.room() >= tail + min(g, 1.0) - TAILOVER:
+                    g = max(min(g, 1.0), min(g, self.room() - tail))
+                    self.tail_over = True
+                    self.put(b, g)
+                    continue
+            if self.tail_over:
+                self.put(b, 0 if self.room() < b.h + g else g)
+                continue
             if not self.at_top():
                 # 상자를 닫는 끝 가로선 띠(선은 띠 가운데)는 앞 줄과 같은 단에 둔다(간격을 줄이고 띠 아래 여백은 단 끝을 살짝 넘겨서라도)
                 rule_end = t == n - 1 and isinstance(b, Strip) and not b.t.strip() and getattr(b, 'hl', False)

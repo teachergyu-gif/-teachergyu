@@ -69,6 +69,16 @@ def page_vl(d, p):
 MARK = re.compile(r'\[[A-Za-z가-힣]{1,2}\]')
 
 
+_PWD = {}
+
+
+def page_words(d, p):
+    k = (id(d), p)
+    if k not in _PWD:
+        _PWD[k] = [w[:4] for w in d[p].get_text('words')]
+    return _PWD[k]
+
+
 def page_draw(d, p):
     """쪽의 그림: (가로선 [(y, x0, x1, w)], 상자 [Rect], 그 밖의 잉크 [Rect])"""
     k = (id(d), p)
@@ -216,6 +226,10 @@ class Line:
                 self.xtop.append((x0, x1, min(up)))
                 continue
             if y > self.base - self.sz * .15:
+                # 사본(trim)에서 글자 바닥 위의 밑줄은 글자 바로 밑으로 내렸다 → 잇는 선도 같은 높이로
+                bt = [r[3] for r in page_words(d, b.p) if r[2] > x0 + 1 and r[0] < x1 - 1 and r[3] - 3.5 <= y <= r[3] + 3.5 and r[1] < y]
+                if bt and y < max(bt) + .3 and not any(a_ - 1.2 <= y <= b_ + 1.2 for a_, b_ in ends):
+                    y = max(bt) + .5
                 self.ul.append((x0, x1, y, w))
             else:
                 self.box.append((x0, x1))
@@ -236,6 +250,11 @@ class Line:
         if cur:
             ws.append(cur)
         self.words = [dict(x0=min(min(x['x0'], x['o']) for x in w), x1=max(x['x1'] for x in w), t=''.join(x['c'] for x in w), cx=[min(x['x0'], x['o']) for x in w], cx1=[x['x1'] for x in w]) for w in ws]
+        for a, z in self.box:             # 여러 낱말을 두른 상자: 첫·끝 낱말을 상자 변까지 넓힘(옆선이 이웃 낱말에 딸려 가지 않게)
+            ov = [w for w in self.words if w['x1'] > a and w['x0'] < z]
+            if ov and z - a < (self.R0 - self.L0) * .9:
+                ov[0]['x0'] = min(ov[0]['x0'], a - .3)
+                ov[-1]['x1'] = max(ov[-1]['x1'], z + .3)
         for w in self.words:              # 낱말에 걸친 상자·잉크만큼 넓힘
             for a, z in self.box + self.ink:
                 if a < w['x1'] and z > w['x0'] and (z - a) < (w['x1'] - w['x0']) + 12:
@@ -373,6 +392,9 @@ def hang_fix(L):
     return hx
 
 
+SQUEEZE = []      # 이 글로 시작하는 문단은 한 줄 줄여 짠다(끝 줄 짧은 낱말을 앞 줄로 당김: 단 넘김 막기)
+
+
 def plan_para(lines, idx):
     """문단 하나: 갈라진 낱말이 있으면 다시 짜서 각 줄 Strip.chunks를 만든다 → 고쳤으면 True"""
     L = [lines[i] for i in idx]
@@ -380,7 +402,9 @@ def plan_para(lines, idx):
         return False
     brk = [mid_word(a.last_c, b.first_c) for a, b in zip(L, L[1:])]
     hx = hang_fix(L)
-    if not any(brk) and hx is None:
+    ptxt = ''.join(w['t'] for ln in L for w in ln.words)
+    squeeze = any(ptxt.startswith(k.replace(' ', '')) for k in SQUEEZE)
+    if not any(brk) and hx is None and not squeeze:
         return False
     sps = [g for ln in L for t, g in ln.gaps if t == 'sp']
     s0 = sorted(sps)[len(sps) // 2] if sps else L[0].sz * .3
@@ -419,7 +443,7 @@ def plan_para(lines, idx):
         t['w'] = sum(w['x1'] - w['x0'] for _, w in ws)
         t['plain'] = all(plain(ln, w) for ln, w in ws)
         t['nc'] = sum(len(w['t']) for _, w in ws) - 1 if t['plain'] else 0
-    N, n = len(toks), len(L)
+    N, n = len(toks), len(L) - (1 if squeeze else 0)
     for a_, b_ in zip(L, L[1:]):
         if a_.cuts and any(abs(xt[0] - ct[0]) < 1.2 and abs(xt[1] - ct[1]) < 1.2 for xt in b_.xtop for ct in a_.cuts):
             a_.cut_owned = True
@@ -452,7 +476,7 @@ def plan_para(lines, idx):
         if b < N and toks[b - 1]['gap'][0] not in ('sp', 'ul', 'ulx'):
             return INF, None
         room = rights[j] - lefts[j]
-        if j < n - 1 or getattr(L[-1], 'cont', False):
+        if j < n - 1 or (getattr(L[-1], 'cont', False) and not squeeze):
             slack = room - sw - fixed
             if nst == 0:
                 if nch and CMIN <= slack / nch <= CMAX:
@@ -477,7 +501,7 @@ def plan_para(lines, idx):
         rest = need - nst * (s0 - s)
         if rest <= 0:
             return math.log(s / s0) ** 2, (s, 0.0)
-        if not nch or -rest / nch < CMIN:
+        if not nch or -rest / nch < CMIN * (1.4 if squeeze else 1):
             return INF, None
         c = -rest / nch
         return math.log(s / s0) ** 2 + 30 * (c / sz) ** 2 + .05, (s, c)
@@ -555,6 +579,8 @@ def plan_para(lines, idx):
                 x += gw
         tgt.b.chunks = make_chunks(L, j, items)
         tgt.b.bridges = bridges
+    if squeeze:
+        L[-1].b.chunks, L[-1].b.gone = [], True          # 비게 된 끝 줄 띠: 조판에서 뺌
     for ln in L:
         # 틀(띠를 꿰는 세로선)만 다시 긋고, 줄 안 낱말 상자 옆선은 옮긴 조각에 원본째 들어 있음
         ln.b.vs = [v for v in ln.b.vs if not (ln.L0 + .5 < v[0] < ln.R0 - .5)]
