@@ -3,7 +3,7 @@
 import sys, statistics
 import fitz
 
-SRC, OUT = sys.argv[1], sys.argv[2]
+SRC, OUT, FIG = sys.argv[1], sys.argv[2], sys.argv[3]
 S = fitz.open(SRC)
 D = fitz.open()
 D.insert_pdf(S)
@@ -266,36 +266,28 @@ relayout(8, 701.0, [('delsp', 9), ('delsp', 10)], False, 100,
 
 # ── 3쪽 8번: 7번을 25pt, 8번을 38pt 올리고 <보기> 상자 안 글 아래에 그림(높이 FH)
 def fig8():
+    """원본 시험지(2014학년도 9월 모의평가 국어 A형 18번)의 <보기> 그림을 넣는다"""
     page = D[2]
-    U7, U8, FH = 25.0, 38.0, 46.0
+    SC = 0.68                                    # 시험지 본문(18.35pt 줄)과 이 문서(12.95pt 줄) 비율 정도
+    M = fitz.open(FIG)
+    im = M.extract_image(20)
+    bb = fitz.Rect(472.9, 763.0, 717.6, 884.0)   # 시험지 6쪽 그림 자리
+    w, h = bb.width * SC, bb.height * SC
+    U7, U8, T, B = 50.0, 87.0, 4.0, 7.0
+    FH = T + h + B
     X0, X1 = 300.0, 545.0
     print('  3쪽 오른단 글 조각', kill(3, fitz.Rect(X0, 280, X1, 752)))
-    page.draw_rect(fitz.Rect(X0 + .5, 280, X1, 752), color=None, fill=(1, 1, 1))
+    page.draw_rect(fitz.Rect(X0 + .5, 208, X1, 752), color=None, fill=(1, 1, 1))
     show(page, 3, fitz.Rect(X0, 280, X1, 412), X0, 280 - U7)                 # 7번
     show(page, 3, fitz.Rect(X0, 468, X1, 613.5), X0, 468 - U8)              # 8번 발문 ~ <보기> 글
     show(page, 3, fitz.Rect(X0, 613.5, X1, 745), X0, 613.5 - U8 + FH)       # <보기> 밑변 ~ 선지
     ya, yb = 613.5 - U8, 613.5 - U8 + FH
     for xv in (313.152, 529.395):                                            # 상자 옆선 잇기
         page.draw_line((xv, ya - .2), (xv, yb + .2), color=(0, 0, 0), width=.24)
-    # 직사각형 상자: 모서리 A(왼위) B(오른위) C(오른아래) D(왼아래) → A와 C가 대각선
-    cx, w, h = (313.152 + 529.395) / 2, 96.0, 30.0
-    top = ya + 7.0
-    r = fitz.Rect(cx - w / 2, top, cx + w / 2, top + h)
-    page.draw_rect(r, color=(0, 0, 0), width=.6)
-    # 글자 A·B·C·D: 8번 <보기> 글 'A, B, C, D'(549.8 줄)의 글자를 옮겨 씀
-    cs, lb = chars_of(3, 549.8, 400)
-    pos = {}
-    for c in cs:
-        if c['c'] in 'ABCD' and c['c'] not in pos and c['r'].x0 > 380:
-            pos[c['c']] = c['r']
-    for ch, (px, py, ha) in {'A': (r.x0, r.y0, 'l'), 'B': (r.x1, r.y0, 'r'), 'C': (r.x1, r.y1, 'r'), 'D': (r.x0, r.y1, 'l')}.items():
-        g = pos[ch]
-        clip = fitz.Rect(g.x0 + .1, g.y0, g.x1 - .35, g.y1)
-        gw = clip.width
-        gx = px - gw - 2.2 if ha == 'l' else px + 2.2
-        gy = py - (g.y1 - g.y0) / 2 - .6
-        show(page, 3, clip, gx, gy, True)
-        ghost(page, gx, gy + (lb.base - lb.y0), ch)
+    cx = (313.152 + 529.395) / 2
+    r = fitz.Rect(cx - w / 2, ya + T, cx + w / 2, ya + T + h)
+    page.insert_image(r, stream=im['image'])
+    print(f'  선지 끝 {738.1 - U8 + FH:.1f}, 7번 위 {285.6 - U7:.1f}')
     return r
 
 
