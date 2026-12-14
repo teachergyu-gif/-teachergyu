@@ -3,7 +3,7 @@
 2026-12-14 기준, 새 디자인(v2) 작업을 시작하기 전의 RICH ACADEMY 교재 디자인 전체를 기록한다.
 **이 디자인은 지우거나 덮어쓰지 않는다.** 언제든 "기존 디자인으로" 요청이 오면 이 기록대로 만든다.
 
-- 보존 시점 커밋: `ab7fc72` (git 태그 `design-v1`)
+- 보존 시점 커밋: `671ab52` (브랜치 claude/busan-foreign-high-nonliterature-summary-7pp2bw)
 - 기준 문서: `brand/BRAND.md`, `brand/brand.css`, `문제 모음집/_양식/문제 은행 작업 기준.md`
 - 대표 쪽 이미지: `샘플/` (아래 표의 번호)
 
