@@ -212,12 +212,12 @@ CSS_A = """
 .gpoem .l{padding-bottom:5.8mm}
 .gpoem .st{margin-bottom:2.4mm}
 .gpoem .by{margin-top:0}
-.gpoem .ln{align-self:flex-start;padding-top:1mm}
+.gpoem .ln{align-self:flex-start;padding-top:1mm;width:10mm}
 .gl{position:relative;display:inline-block}
 .gl .gw{padding-bottom:.3mm}
 .gv .gw{border-bottom:1px solid var(--gv)}
 .ge .gw{border-bottom:1px solid var(--ge)}
-.gl .gn{position:absolute;left:0;top:100%;min-width:100%;margin-top:.5mm;text-align:center;white-space:nowrap;
+.gl .gn{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.8mm;text-align:center;white-space:nowrap;
  font-family:Pre;font-size:7.4pt;line-height:1.2;font-weight:600;letter-spacing:-.02em}
 .gv .gn{color:var(--gv)}.ge .gn{color:var(--ge)}
 .glegend{display:flex;gap:4mm;justify-content:flex-end;font-size:7pt;font-weight:600;margin:-1mm 0 1.5mm}
