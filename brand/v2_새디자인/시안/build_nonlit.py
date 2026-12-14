@@ -78,8 +78,13 @@ CSS_A = EXTRA + """
 .cbox .v{font-size:8.2pt;padding:1.2mm 0;border-bottom:.5px dotted var(--line);display:grid;grid-template-columns:14mm 1fr;column-gap:1.5mm}
 .cbox .vn{display:none}.cbox .v b{color:var(--navy)}
 .exam-passage{border:.6px solid var(--navy);padding:3.5mm 4mm;margin-bottom:4mm}
-.qpage .q{margin-bottom:3.4mm}
+.qpage .q{margin-bottom:7mm}
+.qpage .choices li{margin:.5mm 0}
 .qpage .bogi{padding:3.6mm 4mm 2mm}
+.qpage .exam-passage{padding:4mm 6mm;margin-bottom:6mm}
+.xpage .ex{margin-bottom:4mm}
+.xpage .evid{margin-top:1mm;padding:1mm 3mm}
+.xpage .trap{margin-top:2mm}
 """
 
 CSS_B = EXTRA + """
@@ -127,13 +132,15 @@ def build_a():
 {passage_html()}
 <div class="two"><div class="block" style="margin-top:0"><div class="sec-t">지문 구조도 <em>Structure</em></div>{matrix_html()}</div>
 <div class="block cbox" style="margin-top:0"><div class="sec-t">핵심 개념 <em>Concepts</em></div>{concepts_html()}</div></div>"""
-    prob = f"""<div class="cols"><div>
-<div class="intro">{N.Q_INTRO}</div><div class="exam-passage">{passage_html(False, False, False)}</div></div>
-<div><div class="tolink">정답과 해설 8쪽</div>{questions_html()}{L.essay_html(ES)}</div></div>"""
+    prob1 = f"""<div class="cols"><div class="tolink">정답과 해설 8쪽</div>
+<div class="intro">{N.Q_INTRO}</div><div class="exam-passage">{passage_html(False, False, False)}</div>
+{L.question_html(QS[0])}{L.question_html(QS[1])}</div>"""
+    prob2 = f'<div class="cols">{L.question_html(QS[2])}{L.essay_html(dict(ES, lines=["답 :", "", "", ""]))}</div>'
     expl = (f'<div class="ans-box"><span class="al">빠른 정답</span>{ANS()}<span class="ap">본책 23쪽</span></div>'
             f'<div class="cols">{expl_all()}</div>')
     return CSS_A, [L.page_a("wpage", work, 22, "사회 · 01 공공재와 무임승차", BOOK),
-                   L.page_a("qpage", prob, 23, "사회 · 01 공공재와 무임승차 — 실전 문제", BOOK),
+                   L.page_a("qpage", prob1, 23, "사회 · 01 공공재와 무임승차 — 실전 문제", BOOK),
+                   L.page_a("qpage", prob2, 24, "사회 · 01 공공재와 무임승차 — 실전 문제", BOOK),
                    L.page_a("xpage", expl, 8, "정답과 해설 · 사회 01", BOOK)]
 
 

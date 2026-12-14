@@ -27,7 +27,13 @@ u{text-underline-offset:2px}
 .poem .t{flex:0 0 auto}
 .poem .ann{flex:1 1 auto;text-align:right;white-space:nowrap}
 .choices{list-style:none;margin:1.6mm 0 0;padding:0}
-.choices li{padding-left:5mm;text-indent:-5mm;margin:.9mm 0}
+.choices li{margin:.9mm 0}
+.choices li,.wrong li,.why .ch{display:flex;align-items:baseline;padding-left:0!important;text-indent:0!important}
+.cnum{flex:0 0 1.5em}
+.ctx{flex:1 1 auto;min-width:0}
+.ctx,.why p,.trap p,.evid,.bogi,.stem,.kt,.vd,.sum-grid .d,.feat li,.model,.concept,.notes .who,.pt{text-align:justify}
+.v .vt{white-space:nowrap}
+.bogi .bl{text-align:left}
 .cn{font-family:"Noto Sans CJK KR",sans-serif;font-weight:400}
 .nw{white-space:nowrap}
 .alines{margin-top:2mm}
@@ -66,6 +72,6 @@ td{padding:1.6mm 0;border-bottom:.5px solid var(--line)}
 <table><tr><th>작품·지문 머리</th><td>큰 번호 + 제목 + 작가 + 출전·기출 이력 한 줄</td></tr><tr><th>원문 첨삭</th><td>행 번호, 행 옆 짧은 주석, 어휘 풀이(쪽 아래 또는 날개)</td></tr><tr><th>작품 정리 순서 고정</th><td>핵심 한 줄 → 갈래·성격·운율·주제·특징 → 시상(사건) 흐름도</td></tr><tr><th>문항 머리</th><td>번호 + 유형 꼬리표 + 출처, &lt;보기&gt; 상자, '정답과 해설 ○쪽' 연결</td></tr><tr><th>해설 순서</th><td>빠른 정답 → 왜 정답?(틀린 부분 취소선·짧은 메모) → 왜 오답? → 지문 근거 → 매력 오답</td></tr><tr><th>여백 활용</th><td>개념어 풀이·어휘·근거를 옆 여백(날개)에</td></tr><tr><th>꼬리말</th><td>쪽 번호 + 교재 이름 / 단원 위치</td></tr></table>
 <p class="no"><b>따르지 않은 점</b> 여러 색 섞기 · 캐릭터·둥근 장식 · 빽빽한 배치 · 근거 없는 정답률 표시. 색은 남색 #29334A + 베이지 #BDA895만 사용.</p>
 <h2>네 디자인의 차이</h2>
-<div class="dcs"><div class="dc"><div class="dh"><span>v1</span>기존 디자인</div><p>요약 자료(HTML) + 문제 은행 한글 양식 2단 + ALL AROUND KOREAN 개념 표지.</p><div class="pm"><b>좋은 점</b>지금 쓰는 틀이라 바로 만들 수 있고, 문제지가 실제 시험지와 같은 모양.</div><div class="pm"><b>아쉬운 점</b>정리 쪽과 문제·해설 쪽의 틀이 달라 한 권으로 묶으면 통일감이 약함. 유형 꼬리표·근거 인용·매력 오답이 없음.</div></div><div class="dc"><div class="dh"><span>A</span>에디토리얼</div><p>명조 제목 · 가는 남색 선 · 넓은 여백. 색은 거의 쓰지 않고 베이지는 번호·작은 꼬리표에만.</p><div class="pm"><b>좋은 점</b>책처럼 차분하고 고급스러움. v1 요약 자료의 느낌을 가장 많이 이어받음.</div><div class="pm"><b>아쉬운 점</b>강조가 약해 학생이 훑어볼 때 눈에 덜 띔.</div></div><div class="dc"><div class="dh"><span>B</span>네이비 블록</div><p>고딕 · 쪽 위 남색 띠 · 바깥 옆 베이지 단원 꼬리표 · 남색 번호 칸 · 남색 흐름 화살표.</p><div class="pm"><b>좋은 점</b>구획이 분명하고 찾기 쉬움. 학원 교재다운 힘 있는 인상.</div><div class="pm"><b>아쉬운 점</b>남색 면이 많아 인쇄 잉크가 많이 들고 다소 무거움.</div></div><div class="dc"><div class="dh"><span>C</span>베이지 노트 + 날개</div><p>고딕 · 바깥 52mm 베이지 날개(어휘·개념·빠른 정답) · 둥근 모서리 · 테두리 숫자.</p><div class="pm"><b>좋은 점</b>본문은 시원하고 보조 정보는 날개에 모임. 부드럽고 친근함.</div><div class="pm"><b>아쉬운 점</b>본문 폭이 좁아져 쪽 수가 늘 수 있음.</div></div></div>
+<div class="dcs"><div class="dc"><div class="dh"><span>v1</span>기존 디자인</div><p>요약 자료(HTML) + 문제 은행 한글 양식 2단 + ALL AROUND KOREAN 개념 표지.</p><div class="pm"><b>좋은 점</b>지금 쓰는 틀이라 바로 만들 수 있고, 문제지가 실제 시험지와 같은 모양.</div><div class="pm"><b>아쉬운 점</b>정리 쪽과 문제·해설 쪽의 틀이 달라 한 권으로 묶으면 통일감이 약함. 유형 꼬리표·근거 인용·매력 오답이 없음.</div></div><div class="dc"><div class="dh"><span>A</span>에디토리얼</div><p>명조 제목 · 가는 남색 선 · 넓은 여백. 문제·해설은 한 단, 빠른 정답은 해설 위 가로 띠. 시상의 흐름은 점·선 타임라인.</p><div class="pm"><b>좋은 점</b>책처럼 차분하고 고급스러움. v1 요약 자료의 느낌을 가장 많이 이어받음.</div><div class="pm"><b>아쉬운 점</b>강조가 약해 학생이 훑어볼 때 눈에 덜 띔.</div></div><div class="dc"><div class="dh"><span>B</span>네이비 블록</div><p>고딕 · 쪽 위 남색 띠 · 바깥 옆 베이지 단원 꼬리표 · 남색 번호 칸 · 남색 흐름 화살표.</p><div class="pm"><b>좋은 점</b>구획이 분명하고 찾기 쉬움. 학원 교재다운 힘 있는 인상.</div><div class="pm"><b>아쉬운 점</b>남색 면이 많아 인쇄 잉크가 많이 들고 다소 무거움.</div></div><div class="dc"><div class="dh"><span>C</span>베이지 노트 + 날개</div><p>고딕 · 바깥 52mm 베이지 날개(어휘·개념·빠른 정답) · 둥근 모서리 · 테두리 숫자.</p><div class="pm"><b>좋은 점</b>본문은 시원하고 보조 정보는 날개에 모임. 부드럽고 친근함.</div><div class="pm"><b>아쉬운 점</b>본문 폭이 좁아져 쪽 수가 늘 수 있음.</div></div></div>
 <div class="how"><b>고르는 방법</b> — 마음에 드는 시안 하나를 고르거나, '표지는 B, 본문은 C'처럼 섞어서 말씀해 주세요. 다음 쪽부터 쪽 종류별 나란히 비교, 『전체쪽』 파일에 실제 크기 쪽이 있습니다. 확정 전까지 기본 디자인은 기존(v1)입니다.</div>
 </div></section></body></html>

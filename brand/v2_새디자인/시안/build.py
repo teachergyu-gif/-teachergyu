@@ -203,20 +203,23 @@ CSS_A = """
 .sum-grid .k{color:var(--gold);font-weight:700;font-size:8.4pt}
 .feat{margin:0;padding-left:4.5mm}
 .feat li{margin:.4mm 0}
-.flow{display:flex;align-items:stretch;gap:2mm}
-.fc{flex:1;border:.6px solid var(--navy);padding:2mm 2.4mm;text-align:center}
-.fa{font-family:Bod;font-style:italic;color:var(--gold);font-size:9pt}
-.fb{font-size:8.4pt;line-height:1.4;margin:.8mm 0;min-height:7mm;display:flex;align-items:center;justify-content:center}
-.fx{font-family:"Noto Serif CJK KR",serif;font-weight:700;color:var(--navy);border-top:.5px solid var(--line);padding-top:1mm;font-size:9pt}
-.arr{align-self:center;color:var(--beige)}
+.flow{display:flex;position:relative;padding-top:3.5mm;border-bottom:.5px solid var(--line);padding-bottom:2.5mm}
+.flow:before{content:"";position:absolute;left:1.4mm;right:0;top:4.9mm;border-top:.8px solid var(--beige)}
+.fc{flex:1;position:relative;padding:3.6mm 3mm 0 0;display:flex;flex-direction:column}
+.fc:before{content:"";position:absolute;left:0;top:-.1mm;width:2.8mm;height:2.8mm;border-radius:50%;background:var(--navy);box-shadow:0 0 0 1.2px #fff}
+.fa{font-family:Bod;font-style:italic;color:var(--gold);font-size:9.6pt;line-height:1.2}
+.fb{font-size:8.4pt;line-height:1.45;margin:.6mm 0 1.4mm}
+.fx{font-family:"Noto Serif CJK KR",serif;font-weight:700;color:var(--navy);font-size:9.2pt;margin-top:auto}
+.arr{display:none}
 .link{margin-top:3.5mm;font-size:8.4pt;color:var(--navy2);display:flex;gap:3mm}
 .link b{color:var(--gold);white-space:nowrap}
 /* 문제 쪽 */
-.qpage .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm;height:100%;position:relative}
-.qpage .cols:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:.5px solid var(--line)}
+.qpage .cols{display:block}
 .intro{font-weight:700;font-size:9.6pt;margin-bottom:2.5mm}
-.exam-poem{border:.6px solid var(--navy);padding:4mm 5mm;margin-bottom:5mm}
-.exam-poem .poem{font-size:9.8pt;line-height:1.9}
+.exam-poem{border:.6px solid var(--navy);padding:4mm 7mm 3mm;margin-bottom:6mm}
+.exam-poem .poem{font-size:9.8pt;line-height:1.85;column-count:2;column-gap:12mm}
+.exam-poem .poem .st{break-inside:avoid}
+.exam-poem .poem .by{column-span:all}
 .q{margin-bottom:7mm}
 .qh{display:flex;align-items:baseline;gap:2.5mm;margin-bottom:1mm}
 .qn{font-size:17pt;font-weight:700;color:var(--navy);line-height:1}
@@ -230,9 +233,26 @@ CSS_A = """
 .concept{border-top:1px solid var(--navy);border-bottom:.5px solid var(--navy);padding:2.5mm 0;font-size:8.2pt;color:var(--navy2);margin-top:2mm}
 .concept b{color:var(--gold);margin-right:2mm}
 .tolink{font-size:7.4pt;color:var(--muted);text-align:right;margin-bottom:2mm}
+.qpage .cols>.tolink{float:right;margin:.6mm 0 0}
+.qpage .q{margin-bottom:4.4mm}
+.qpage .choices li{margin:.15mm 0}
+.qpage .exam-poem{padding:3mm 7mm 2.5mm;margin-bottom:5mm}
+.qpage .exam-poem .poem{line-height:1.58}
+/* 해설 한 단: '왜 정답?·왜 오답?'을 왼쪽 여백 칸에 */
+.xpage .body{font-size:8.9pt;line-height:1.56}
+.xpage .why,.xpage .wrong{display:grid;grid-template-columns:16mm 1fr;column-gap:3mm;align-items:start}
+.xpage .why>*,.xpage .wrong>*{grid-column:2}
+.xpage .why>.tag,.xpage .wrong>.tag{grid-column:1;grid-row:1 / span 8;margin:.3mm 0 0}
+.xpage .why .model{grid-column:1 / -1}
+.xpage .why>.ch{margin-top:0}
+.xpage .wrong{margin-top:2.2mm}
+.xpage .trap{margin-left:19mm}
+.xpage .wrong li{margin:.4mm 0}
+.xpage .ex{margin-bottom:4.6mm}
+.xpage .ans-box{margin-bottom:5mm}
 /* 해설 쪽 */
-.xpage .cols{column-count:2;column-gap:8mm;column-rule:.5px solid var(--line)}
-.xpage .ex{break-inside:avoid-column}
+.xpage .cols{display:block}
+.xpage .ex{break-inside:avoid}
 .ans-box{display:flex;align-items:center;gap:6mm;border-top:1.6px solid var(--navy);border-bottom:.5px solid var(--navy);padding:2.5mm 0;margin-bottom:6mm}
 .ans-box .al{font-family:"Noto Serif CJK KR",serif;font-weight:700;color:var(--navy);font-size:11pt}
 .ans{font-size:10pt}.ans b{font-family:Bod;color:var(--gold);font-size:11pt;margin-right:1mm}
@@ -309,11 +329,9 @@ def build_a():
 <div class="block"><div class="sec-t">시상의 흐름 <em>Flow</em></div>{flow_html()}</div>
 <div class="link"><b>함께 읽기</b>{LINK}</div>"""
     qs = QUESTIONS
-    prob = f"""<div class="cols"><div>
+    prob = f"""<div class="cols"><div class="tolink">정답과 해설 4쪽</div>
 <div class="intro">{Q_INTRO}</div><div class="exam-poem">{poem_html(False, False, False)}</div>
-{question_html(qs[0])}
-<div class="concept"><b>개념</b>반어: 겉으로 하는 말과 속뜻을 반대로 하여 의미를 강조하는 표현.</div></div>
-<div><div class="tolink">정답과 해설 4쪽</div>{question_html(qs[1])}{question_html(qs[2])}{essay_html()}</div></div>"""
+{question_html(qs[0])}{question_html(qs[1])}{question_html(qs[2])}{essay_html()}</div>"""
     expl = (f'<div class="ans-box"><span class="al">빠른 정답</span>{answers_html()}<span class="ap">본책 13쪽</span></div>'
             f'<div class="cols">' + "".join(expl_html(i) for i in range(3)) + essay_expl_html() + '</div>')
     pages = [cover_a(), page_a("wpage", work, 12, "현대시 · 01 진달래꽃"),
