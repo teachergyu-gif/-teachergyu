@@ -35,7 +35,7 @@ def matrix_html():
 
 
 def concepts_html():
-    return "".join(f'<div class="v"><span class="vn">{i+1}</span><b>{w}</b> {d}</div>'
+    return "".join(f'<div class="v"><span class="vn">{i+1}</span><b class="vt">{w}</b><span class="vd">{d}</span></div>'
                    for i, (w, d) in enumerate(N.CONCEPTS))
 
 
@@ -51,7 +51,8 @@ ANS = lambda: L.answers_html(QS, ES)
 
 # ---- 공통 추가 CSS(지문·구조표) ----
 EXTRA = """
-.passage .para{display:grid;grid-template-columns:6mm 1fr 34mm;column-gap:3mm;margin-bottom:1.6mm}
+.passage .para{display:grid;grid-template-columns:6mm 1fr 34mm;column-gap:3mm;margin-bottom:0}
+.passage .pt{padding-bottom:1.6mm}
 .passage .pt{margin:0;text-indent:2.5mm;text-align:justify}
 .passage .ps{font-size:7.4pt;line-height:1.45;padding-top:.6mm}
 .mx{width:100%;border-collapse:collapse;font-size:8.4pt;text-align:center}
@@ -61,7 +62,7 @@ EXTRA = """
 .exam-passage .para{display:block;margin:0}
 .qpage .q{margin-bottom:4.2mm}
 .qpage .choices li{margin:.45mm 0}
-.exam-passage .pt{margin:0;text-indent:2.5mm;text-align:left;font-family:"Noto Serif CJK KR",serif;font-size:8.9pt;line-height:1.72}
+.exam-passage .pt{margin:0;text-indent:2.5mm;text-align:justify;font-family:"Noto Serif CJK KR",serif;font-size:8.9pt;line-height:1.72}
 """
 
 CSS_A = EXTRA + """
@@ -74,8 +75,8 @@ CSS_A = EXTRA + """
 .mx td{border-bottom:.5px solid var(--line);border-left:.5px solid var(--line)}
 .mx td b{font-family:"Noto Serif CJK KR",serif;color:var(--navy)}
 .mx td.hl{background:var(--bxl)}
-.cbox .v{font-size:8.2pt;padding:1.2mm 0;border-bottom:.5px dotted var(--line)}
-.cbox .vn{display:none}.cbox .v b{color:var(--navy);margin-right:2px}
+.cbox .v{font-size:8.2pt;padding:1.2mm 0;border-bottom:.5px dotted var(--line);display:grid;grid-template-columns:14mm 1fr;column-gap:1.5mm}
+.cbox .vn{display:none}.cbox .v b{color:var(--navy)}
 .exam-passage{border:.6px solid var(--navy);padding:3.5mm 4mm;margin-bottom:4mm}
 .qpage .q{margin-bottom:3.4mm}
 .qpage .bogi{padding:3.6mm 4mm 2mm}
@@ -122,7 +123,7 @@ def build_a():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">{N.TITLE}</span><span class="wh-a">{N.FIELD}</span>
 <span class="wh-src">{N.SOURCE}</span></div>
-<div class="key"><span class="lab">핵심 한 줄</span>{N.KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{N.KEY_LINE}</span></div>
 {passage_html()}
 <div class="two"><div class="block" style="margin-top:0"><div class="sec-t">지문 구조도 <em>Structure</em></div>{matrix_html()}</div>
 <div class="block cbox" style="margin-top:0"><div class="sec-t">핵심 개념 <em>Concepts</em></div>{concepts_html()}</div></div>"""
@@ -140,7 +141,7 @@ def build_b():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">{N.TITLE}</span><span class="wh-a">{N.FIELD}</span></div>
 <div class="wh-src"><span class="chip">{N.SOURCE}</span><span class="chip">5문단</span><span class="chip">개념 분류형</span></div>
-<div class="key"><span class="lab">핵심 한 줄</span>{N.KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{N.KEY_LINE}</span></div>
 <div class="pbox">{passage_html()}</div>
 <div class="two"><div class="block" style="margin-top:0"><div class="sec-t">지문 구조도</div>{matrix_html()}</div>
 <div class="nbox"><div class="sec-t">핵심 개념</div><div class="in">{concepts_html()}</div></div></div>"""
@@ -158,7 +159,7 @@ def build_c():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><div><div class="wh-t">{N.TITLE}</div></div><span class="wh-a">{N.FIELD}</span></div>
 <div class="wh-src">{N.SOURCE}</div>
-<div class="key"><span class="lab">핵심 한 줄</span>{N.KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{N.KEY_LINE}</span></div>
 {passage_html()}
 <div class="sumcard"><div class="sec-t"><span>Structure</span>지문 구조도</div>{matrix_html()}</div>"""
     wing1 = (f'<div class="wing" style="top:62mm"><div class="wt">핵심 개념</div>{concepts_html()}</div>'

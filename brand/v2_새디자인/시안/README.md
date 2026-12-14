@@ -24,3 +24,10 @@ node render.js && node render_guide.js && python3 compare.py
 - 내용: `content.py`(문학) · `content_nonlit.py`(비문학) / 조판: `build*.py` / 안내 쪽: `guide.py` / 비교·합본: `compare.py`
 - 글꼴: `fonts/`(Pretendard, Bodoni Moda — OFL), 명조는 시스템 Noto Serif CJK KR, v1 표지·머리말은 시스템 나눔스퀘어
 - v1 쪽은 `brand/v1_기존디자인/README.md` 기준으로 같은 내용을 다시 조판한 것(원본 샘플 이미지는 `v1_기존디자인/샘플/`).
+- 새 시안 합본: `python3 merge_v2.py` → `새디자인_시안A·B·C_문학·비문학.pdf`
+
+### v2 조판 규칙(1차 수정 반영)
+- **내어쓰기**: 선지(①~⑤)·오답 풀이는 번호 칸(1.5em) 뒤 본문 첫 글자에 둘째 줄을 맞춘다. 어휘·핵심 개념은 낱말 칸 뒤 풀이 첫 글자에 맞춘다.
+- **문단 요약 선**(시안 A 비문학): 문단 사이에서 끊기지 않고 이어진다.
+- **줄 끝 맞춤**: 본문은 양쪽 정렬. 렌더 때 `window.__balance`가 줄 끝이 들쭉날쭉한 덩어리를 찾아 자간을 최대 -0.05em까지 좁혀 다음 낱말을 끌어올리고, 안 되면(3줄 이하 짧은 항목만) 남는 폭을 글자 사이로 나눠 그 줄의 자간을 넓힌다.
+- v1(기존 디자인)에는 이 규칙을 넣지 않는다.

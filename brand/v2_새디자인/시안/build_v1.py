@@ -19,6 +19,7 @@ body{font-family:Pre,"Noto Sans CJK KR",sans-serif;color:var(--ink);font-size:9.
 .page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;background:#fff}
 .cn{font-family:"Noto Sans CJK KR",sans-serif}
 .nw{white-space:nowrap}
+.bogi .bl{display:inline-block;margin-right:4mm}
 .serif{font-family:"Noto Serif CJK KR",serif}
 /* ---- 표지(개념 표지) ---- */
 .cv{background:#fff url(../../cover_all_around_korean_navy.jpg) no-repeat;background-size:210mm 297mm}

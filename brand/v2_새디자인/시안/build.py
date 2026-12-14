@@ -37,7 +37,13 @@ u{text-underline-offset:2px}
 .poem .t{flex:0 0 auto}
 .poem .ann{flex:1 1 auto;text-align:right;white-space:nowrap}
 .choices{list-style:none;margin:1.6mm 0 0;padding:0}
-.choices li{padding-left:5mm;text-indent:-5mm;margin:.9mm 0}
+.choices li{margin:.9mm 0}
+.choices li,.wrong li,.why .ch{display:flex;align-items:baseline;padding-left:0!important;text-indent:0!important}
+.cnum{flex:0 0 1.5em}
+.ctx{flex:1 1 auto;min-width:0}
+.ctx,.why p,.trap p,.evid,.bogi,.stem,.kt,.vd,.sum-grid .d,.feat li,.model,.concept,.notes .who,.pt{text-align:justify}
+.v .vt{white-space:nowrap}
+.bogi .bl{text-align:left}
 .cn{font-family:"Noto Sans CJK KR",sans-serif;font-weight:400}
 .nw{white-space:nowrap}
 .alines{margin-top:2mm}
@@ -74,7 +80,7 @@ def poem_html(numbers=True, ann=True, vocab=True):
 
 
 def vocab_html():
-    return "".join(f'<div class="v"><span class="vn">{i+1}</span><b>{w}</b> {d}</div>'
+    return "".join(f'<div class="v"><span class="vn">{i+1}</span><b class="vt">{w}</b><span class="vd">{d}</span></div>'
                    for i, (w, d) in enumerate(VOCAB))
 
 
@@ -97,7 +103,7 @@ def question_html(q, num_cls="qn"):
     bogi = ''
     if q.get("bogi"):
         bogi = f'<div class="bogi"><span class="bogi-t">보기</span>{q["bogi"]}</div>'
-    ch = "".join(f'<li>{CIRC[i]} {c}</li>' for i, c in enumerate(q["choices"]))
+    ch = "".join(f'<li><span class="cnum">{CIRC[i]}</span><span class="ctx">{c}</span></li>' for i, c in enumerate(q["choices"]))
     return (f'<div class="q"><div class="qh"><span class="{num_cls}">{q["no"]}</span>'
             f'<span class="qtag">{q["type"]}</span><span class="qsrc">{q["src"]}</span></div>'
             f'<div class="stem">{q["stem"]}</div>{bogi}<ul class="choices">{ch}</ul></div>')
@@ -136,11 +142,11 @@ def expl_html(i, qs=None, ex=None):
     h = [f'<div class="ex"><div class="exh"><span class="exn">{q["no"]}</span>'
          f'<span class="ext">{q["type"]}</span><span class="exa">정답 {CIRC[ans-1]}</span></div>']
     h.append(f'<div class="why"><span class="tag t-ok">왜 정답?</span>'
-             f'<div class="ch"><b>{CIRC[ans-1]}</b> {choice}</div><p>{e["why"]}</p>')
+             f'<div class="ch"><span class="cnum">{CIRC[ans-1]}</span><span class="ctx">{choice}</span></div><p>{e["why"]}</p>')
     if e.get("evid"):
         h.append(f'<div class="evid"><span class="el">근거</span>{e["evid"]}</div>')
     h.append('</div><div class="wrong"><span class="tag t-no">왜 오답?</span><ul>')
-    h += [f'<li><b>{CIRC[n-1]}</b> {t}</li>' for n, t in e["wrong"]]
+    h += [f'<li><span class="cnum">{CIRC[n-1]}</span><span class="ctx">{t}</span></li>' for n, t in e["wrong"]]
     h.append('</ul></div>')
     if e.get("trap"):
         n, t = e["trap"]
@@ -184,9 +190,9 @@ CSS_A = """
 .poem .vw{border-bottom:1px dotted var(--gold)}
 .poem .by{text-align:right;font-size:8.2pt;color:var(--muted);margin-top:1mm}
 .notes .sec-t{font-size:10pt;font-weight:700;color:var(--navy);border-bottom:.5px solid var(--navy);padding-bottom:1mm;margin-bottom:2mm}
-.notes .v{font-size:8.2pt;line-height:1.55;padding:1.3mm 0;border-bottom:.5px dotted var(--line)}
+.notes .v{font-size:8.2pt;line-height:1.55;padding:1.3mm 0;border-bottom:.5px dotted var(--line);display:grid;grid-template-columns:14mm 1fr;column-gap:1.5mm}
 .notes .vn{display:none}
-.notes .v b{color:var(--navy);margin-right:2px}
+.notes .v b{color:var(--navy)}
 .notes .who{margin-top:5mm;font-size:8.2pt;line-height:1.6}
 .notes .who b{display:block;font-family:"Noto Serif CJK KR",serif;font-size:10pt;color:var(--navy);border-bottom:.5px solid var(--navy);padding-bottom:1mm;margin-bottom:1.5mm}
 .block{margin-top:4.5mm}
@@ -295,7 +301,7 @@ def build_a():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">{TITLE}</span><span class="wh-a">{AUTHOR}</span>
 <span class="wh-src">{SOURCE}</span></div>
-<div class="key"><span class="lab">핵심 한 줄</span>{KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{KEY_LINE}</span></div>
 <div class="pw">{poem_html()}
 <aside class="notes"><div class="sec-t">어휘 풀이</div>{vocab_html()}
 <div class="who"><b>화자와 상황</b>떠나려는 임을 보내야 하는 화자. 이별은 아직 일어나지 않았고, 화자는 '그때'를 가정하여 말한다.</div></aside></div>
@@ -353,7 +359,8 @@ CSS_B = """
 .nbox{border:1px solid var(--navy)}
 .nbox .sec-t{background:var(--navy);color:#fff;font-weight:800;font-size:8.6pt;padding:1.2mm 3mm}
 .nbox .in{padding:2mm 3mm;font-size:8pt;line-height:1.55}
-.v{margin:.8mm 0}
+.v{margin:.8mm 0;display:grid;grid-template-columns:4.6mm 12.5mm 1fr;column-gap:.6mm;align-items:start}
+.v .vn{margin-top:.5mm}
 .vn{display:inline-flex;width:3.4mm;height:3.4mm;border-radius:50%;background:var(--gold);color:#fff;font-size:6.2pt;align-items:center;justify-content:center;margin-right:1.2mm;vertical-align:1px}
 .v b{color:var(--navy)}
 .block{margin-top:4.5mm}
@@ -464,7 +471,7 @@ def build_b():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">{TITLE}</span><span class="wh-a">{AUTHOR}</span></div>
 <div class="wh-src"><span class="chip">『개벽』 1922 발표</span><span class="chip">시집 『진달래꽃』 1925</span></div>
-<div class="key"><span class="lab">핵심 한 줄</span>{KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{KEY_LINE}</span></div>
 <div class="pw"><div class="poembox">{poem_html()}</div>
 <aside class="notes"><div class="nbox"><div class="sec-t">어휘 풀이</div><div class="in">{vocab_html()}</div></div>
 <div class="nbox"><div class="sec-t">화자와 상황</div><div class="in">떠나려는 임을 보내야 하는 화자. 이별은 아직 일어나지 않았고, 화자는 '그때'를 가정하여 말한다.</div></div></aside></div>
@@ -502,7 +509,9 @@ CSS_C = """
 .wing{position:absolute;right:8mm;width:40mm;font-size:7.8pt;line-height:1.55}
 .wing .wt{font-weight:800;color:var(--navy);font-size:8.4pt;margin-bottom:1.5mm;display:flex;align-items:center;gap:1.5mm}
 .wing .wt:before{content:"";width:2.4mm;height:2.4mm;border-radius:50%;background:var(--beige)}
-.wing .v{margin:0 0 1.6mm}
+.wing .v{margin:0 0 1.6mm;padding-left:3.4mm;text-indent:-3.4mm;text-align:justify}
+.wing .v .vn{display:inline-block;width:3.4mm;text-indent:0;margin:0}
+.wing .v .vd{margin-left:1mm}
 .wing .vn{font-family:Bod;font-weight:700;color:var(--gold);margin-right:1mm}
 .wing .v b{color:var(--navy)}
 .wh{display:flex;align-items:flex-end;gap:4mm}
@@ -617,7 +626,7 @@ def build_c():
     work = f"""
 <div class="wh"><span class="wh-no">01</span><div><div class="wh-t">{TITLE}</div></div><span class="wh-a">{AUTHOR}</span></div>
 <div class="wh-src">{SOURCE}</div>
-<div class="key"><span class="lab">핵심 한 줄</span>{KEY_LINE}</div>
+<div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{KEY_LINE}</span></div>
 {poem_html()}
 <div class="sumcard"><div class="sec-t"><span>Summary</span>작품 정리</div>{summary_html()}</div>
 <div class="block"><div class="sec-t"><span>Flow</span>시상의 흐름</div>{flow_html()}</div>"""
@@ -641,6 +650,51 @@ def build_c():
     return CSS_C, pages
 
 
+JS = """
+<script>
+// 줄 끝 맞춤: 양쪽 맞춤 전에, 줄 끝이 많이 비는 문단은 자간을 조금(최대 -0.05em) 좁혀 다음 낱말을 끌어올린다.
+window.__balance = () => {
+  const SEL = '.ctx,.why p,.trap p,.evid,.bogi,.stem,.kt,.vd,.sum-grid .d,.feat li,.model,.concept,.notes .who,.pt,.wing .v';
+  const lineEnds = el => {
+    const r = document.createRange(); r.selectNodeContents(el);
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    const rs = [...r.getClientRects()].filter(x => x.width > 0.5 && x.height > fs * 0.6).sort((a, b) => a.top - b.top);
+    const lines = [];
+    for (const x of rs) {
+      const L = lines[lines.length - 1];
+      if (L && Math.abs((x.top + x.bottom) / 2 - L.mid) < fs * 0.55) L.right = Math.max(L.right, x.right);
+      else lines.push({ mid: (x.top + x.bottom) / 2, right: x.right });
+    }
+    return lines.map(l => l.right);
+  };
+  const bad = (el, right) => { const e = lineEnds(el); return e.length < 2 ? [0, e.length] : [Math.max(...e.slice(0, -1).map(v => right - v)), e.length]; };
+  let n = 0;
+  for (const el of document.querySelectorAll(SEL)) {
+    const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+    const right = el.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+    const keepAlign = el.style.textAlign; el.style.textAlign = 'left';
+    const [b0, l0] = bad(el, right);
+    const lim = Math.min(fs * 1.1, (right - el.getBoundingClientRect().left) * 0.035);
+    if (l0 >= 2 && b0 > lim) {
+      // 1) 자간을 조금 좁혀 다음 낱말을 끌어올린다
+      let best = null;
+      for (const ls of [-0.01, -0.02, -0.03, -0.04, -0.05]) {
+        el.style.letterSpacing = ls.toFixed(2) + 'em';
+        const [b, l] = bad(el, right);
+        if (l <= l0 && b <= lim) { best = ls; break; }
+      }
+      el.style.letterSpacing = best === null ? '' : best.toFixed(2) + 'em';
+      // 2) 그래도 안 되면 남는 폭을 띄어쓰기 대신 글자 사이로 나눈다(= 그 줄의 자간을 넓힘)
+      if (best === null && l0 <= 3) el.style.textJustify = 'inter-character';
+      if (best !== null || l0 <= 3) n++;
+    }
+    el.style.textAlign = keepAlign;
+  }
+  return n;
+};
+</script>"""
+
+
 def fix_text(h):
     h = re.sub(r'([①-⑤㉠-㉻])', r'<span class="cn">\1</span>', h)
     return h.replace('&lt;보기&gt;', '<span class="nw">&lt;보기&gt;</span>')
@@ -649,7 +703,7 @@ def fix_text(h):
 def write(name, css, pages):
     pages = [fix_text(p) for p in pages]
     html = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title>'
-            f'<style>{FONTS}{BASE}{css}</style></head><body>' + "\n".join(pages) + '</body></html>')
+            f'<style>{FONTS}{BASE}{css}</style>{JS}</head><body>' + "\n".join(pages) + '</body></html>')
     with open(os.path.join(HERE, name + ".html"), "w", encoding="utf-8") as f:
         f.write(html)
 
