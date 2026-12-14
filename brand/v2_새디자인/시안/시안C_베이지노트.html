@@ -1,0 +1,199 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>시안C_베이지노트</title><style>
+@font-face{font-family:Pre;font-weight:400;src:url(fonts/Pretendard-Regular.woff2)}
+@font-face{font-family:Pre;font-weight:500;src:url(fonts/Pretendard-Medium.woff2)}
+@font-face{font-family:Pre;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2)}
+@font-face{font-family:Pre;font-weight:700;src:url(fonts/Pretendard-Bold.woff2)}
+@font-face{font-family:Pre;font-weight:800;src:url(fonts/Pretendard-ExtraBold.woff2)}
+@font-face{font-family:Pre;font-weight:900;src:url(fonts/Pretendard-Black.woff2)}
+@font-face{font-family:Bod;font-weight:400;src:url(fonts/bodoni-moda-latin-400-normal.woff2)}
+@font-face{font-family:Bod;font-weight:700;src:url(fonts/bodoni-moda-latin-700-normal.woff2)}
+@font-face{font-family:Bod;font-weight:400;font-style:italic;src:url(fonts/bodoni-moda-latin-400-italic.woff2)}
+
+:root{--navy:#29334A;--navy2:#3E4A66;--beige:#BDA895;--gold:#9A8470;--bl:#E6DCCF;--bxl:#F6F2EC;
+--ink:#222631;--muted:#7A7F8C;--line:#D9DCE2}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Pre,"Noto Sans CJK KR",sans-serif;color:var(--ink);font-size:9.4pt;line-height:1.6;
+ word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;background:#fff}
+.serif{font-family:"Noto Serif CJK KR",serif}
+b{font-weight:700}
+u{text-underline-offset:2px}
+.strike{text-decoration:line-through;text-decoration-color:#B4473F;text-decoration-thickness:1.3px}
+.memo{color:#B4473F;font-size:7.6pt;font-weight:600;margin-left:3px;white-space:nowrap}
+.poem .l{display:flex;align-items:baseline;position:relative}
+.poem .ln{flex:0 0 auto}
+.poem .t{flex:0 0 auto}
+.poem .ann{flex:1 1 auto;text-align:right;white-space:nowrap}
+.choices{list-style:none;margin:1.6mm 0 0;padding:0}
+.choices li{padding-left:5mm;text-indent:-5mm;margin:.9mm 0}
+.cn{font-family:"Noto Sans CJK KR",sans-serif;font-weight:400}
+.nw{white-space:nowrap}
+.alines{margin-top:2mm}
+.alines div{border-bottom:1px solid var(--line);height:7.5mm;padding-top:2.5mm;font-size:8pt;color:var(--muted)}
+.model{font-family:"Noto Serif CJK KR",serif}
+.pts li:before{content:"· "}
+
+.page{background:#fff}
+.wingbg{position:absolute;right:0;top:0;bottom:0;width:52mm;background:var(--bxl)}
+.run{position:absolute;left:18mm;right:58mm;top:12mm;display:flex;align-items:center;gap:3mm;font-size:7.6pt;color:var(--gold);font-weight:700}
+.run .rl{white-space:nowrap}
+.run .rline{flex:1;border-top:1px solid var(--beige)}
+.run .rr{position:absolute;right:-50mm;top:-1mm;width:42mm;text-align:right;color:var(--navy);font-weight:700}
+.run .rr i{font-style:normal;background:var(--navy);color:#fff;padding:.4mm 2mm;margin-left:1.5mm;border-radius:2mm}
+.foot{position:absolute;left:18mm;right:8mm;bottom:9mm;display:flex;align-items:baseline;gap:3mm;font-size:7.4pt;color:var(--muted)}
+.foot .pn{font-family:Bod;font-weight:700;font-size:13pt;color:var(--navy);margin-left:auto}
+.body{position:absolute;left:18mm;right:58mm;top:21mm;bottom:19mm}
+.wing{position:absolute;right:8mm;width:40mm;font-size:7.8pt;line-height:1.55}
+.wing .wt{font-weight:800;color:var(--navy);font-size:8.4pt;margin-bottom:1.5mm;display:flex;align-items:center;gap:1.5mm}
+.wing .wt:before{content:"";width:2.4mm;height:2.4mm;border-radius:50%;background:var(--beige)}
+.wing .v{margin:0 0 1.6mm}
+.wing .vn{font-family:Bod;font-weight:700;color:var(--gold);margin-right:1mm}
+.wing .v b{color:var(--navy)}
+.wh{display:flex;align-items:flex-end;gap:4mm}
+.wh-no{font-family:Bod;font-weight:700;font-size:54pt;line-height:.78;color:#fff;-webkit-text-stroke:1.2px var(--navy)}
+.wh-t{font-size:24pt;font-weight:800;color:var(--navy);letter-spacing:-.02em;line-height:1}
+.wh-a{font-size:9.6pt;color:var(--gold);font-weight:700}
+.wh-src{font-size:7.4pt;color:var(--muted);margin-top:2mm}
+.key{margin:4mm 0 4.5mm;background:var(--bxl);border-radius:3mm;padding:3mm 4mm;font-size:9.8pt;color:var(--navy);font-weight:600;display:flex;gap:3mm;align-items:baseline}
+.key .lab{background:var(--beige);color:#fff;font-size:7.2pt;font-weight:800;border-radius:3mm;padding:.3mm 2.2mm;white-space:nowrap}
+.poem{font-family:"Noto Serif CJK KR",serif;font-size:10.6pt;line-height:2.02}
+.poem .st{margin-bottom:2mm}
+.poem .ln{width:7mm;font-family:Bod;font-size:8pt;color:var(--gold);font-weight:700}
+.poem .ann{font-family:Pre;font-size:7.4pt;color:var(--navy);font-weight:700}
+.poem .ann:not(:empty):before{content:"";display:inline-block;width:6mm;border-top:1px dashed var(--beige);vertical-align:middle;margin-right:1.5mm}
+.poem .vw{background:linear-gradient(transparent 74%,var(--bl) 74%)}
+.poem .vw:after{content:attr(data-n);font-family:Bod;font-weight:700;font-size:6.6pt;color:var(--gold);vertical-align:super;margin-left:.3mm}
+.poem .by{text-align:right;font-size:8pt;color:var(--muted)}
+.sumcard{margin-top:4mm;border:1.2px solid var(--beige);border-radius:3mm;padding:3mm 4mm}
+.sumcard .sec-t,.block .sec-t{font-weight:800;color:var(--navy);font-size:10.6pt;margin-bottom:2mm}
+.sumcard .sec-t span,.block .sec-t span{font-family:Bod;font-style:italic;font-weight:400;color:var(--gold);margin-right:2mm}
+.sum-grid{display:grid;grid-template-columns:14mm 1fr;row-gap:1.2mm}
+.sum-grid .k{color:var(--gold);font-weight:800;font-size:8.2pt}
+.feat{margin:0;padding-left:4.5mm}
+.block{margin-top:4.5mm}
+.flow{display:flex;position:relative;padding-top:4mm}
+.flow:before{content:"";position:absolute;left:4mm;right:4mm;top:5.6mm;border-top:1.4px solid var(--beige)}
+.fc{flex:1;position:relative;padding:3.5mm 1.5mm 0}
+.fc:before{content:"";position:absolute;left:1.6mm;top:-.6mm;width:3.2mm;height:3.2mm;border-radius:50%;background:var(--navy);border:1.4px solid #fff}
+.fa{font-family:Pre;font-weight:800;color:var(--gold);font-size:7.6pt}
+.fb{font-size:8.2pt;line-height:1.4;margin:.6mm 0;min-height:7mm}
+.fx{font-weight:800;color:var(--navy);font-size:8.6pt}
+.arr{display:none}
+/* 문제 */
+.intro{font-weight:800;color:var(--navy);font-size:9.6pt;margin-bottom:2.5mm}
+.intro:before{content:"";display:inline-block;width:1.4mm;height:3.4mm;background:var(--beige);margin-right:2mm;vertical-align:-1px}
+.qpage .cols{display:grid;grid-template-columns:1fr;row-gap:0}
+.exam-poem{display:flex;gap:6mm;margin-bottom:2.6mm;border:1px solid var(--line);border-radius:3mm;padding:3mm 5mm}
+.exam-poem .poem{font-size:9.6pt;line-height:1.72;column-count:2;column-gap:10mm;flex:1}
+.exam-poem .poem .st{break-inside:avoid}
+.q{margin-bottom:3.6mm}
+.qh{display:flex;align-items:baseline;gap:2mm;margin-bottom:.6mm}
+.qn{font-family:Bod;font-weight:700;font-size:19pt;color:var(--navy);line-height:1}
+.qtag{font-size:7.2pt;color:var(--gold);font-weight:800;border:1px solid var(--beige);border-radius:3mm;padding:0 2mm}
+.qsrc{margin-left:auto;font-size:7pt;color:var(--muted)}
+.stem{font-weight:700;font-size:9.5pt}
+.bogi{background:var(--bxl);border-radius:3mm;padding:3mm 4mm;margin:2mm 0 1mm;font-size:8.7pt;line-height:1.65}
+.bogi-t{display:inline-block;font-weight:800;color:var(--gold);margin-right:2mm}
+.bogi-t:before{content:"<";}.bogi-t:after{content:">"}
+.choices{font-size:9pt}
+.choices li{margin:.3mm 0}
+.qpage .bogi{padding:2.4mm 4mm}
+.xpage .body{line-height:1.5}
+.xpage .ex{margin-bottom:3.6mm}
+/* 해설 */
+.ex{margin-bottom:5mm}
+.exh{display:flex;align-items:baseline;gap:2.5mm;margin-bottom:1.5mm}
+.exn{font-family:Bod;font-weight:700;font-size:17pt;color:var(--navy);line-height:1}
+.ext{font-weight:800;color:var(--navy)}
+.exa{margin-left:auto;background:var(--navy);color:#fff;font-weight:800;font-size:8pt;padding:.3mm 2.5mm;border-radius:3mm}
+.tag{display:inline-block;font-size:7.2pt;font-weight:800;padding:0 2mm;border-radius:3mm;margin-bottom:1mm}
+.t-ok{background:var(--navy);color:#fff}.t-no{background:var(--bl);color:var(--navy)}
+.why .ch{font-weight:600}
+.why p{margin:.8mm 0 0;font-size:8.8pt}
+.evid{margin-top:1.5mm;font-family:"Noto Serif CJK KR",serif;font-size:8.4pt;color:var(--navy2);padding-left:3mm;border-left:2px dashed var(--beige)}
+.evid .el{font-family:Pre;font-weight:800;color:var(--gold);margin-right:2mm;font-size:7.2pt}
+.wrong{margin-top:2mm}
+.wrong ul{list-style:none;margin:0;padding:0}
+.wrong li{margin:.5mm 0;padding-left:4.5mm;text-indent:-4.5mm;font-size:8.6pt}
+.trap{margin-top:2.5mm;background:var(--bxl);border-radius:3mm;padding:2.2mm 3.5mm}
+.trap-h{font-weight:800;color:var(--gold);font-size:8.2pt}
+.trap p{margin:.4mm 0 0;font-size:8.5pt}
+.answ .ans{display:flex;justify-content:space-between;border-bottom:1px dashed var(--beige);padding:1mm 0;font-size:9pt}
+.answ .ans b{font-family:Bod;color:var(--navy)}
+</style></head><body><section class="page cvC">
+<style>
+.cvC{background:var(--bxl)}
+.cvC .card{position:absolute;left:14mm;right:14mm;top:14mm;bottom:64mm;background:#fff;border-radius:6mm}
+.cvC .lab{position:absolute;left:14mm;top:14mm;font-size:8pt;color:var(--gold);font-weight:800;letter-spacing:.18em}
+.cvC .no{position:absolute;right:12mm;top:6mm;font-family:Bod;font-weight:700;font-size:120pt;line-height:1;color:#fff;-webkit-text-stroke:1.4px var(--beige)}
+.cvC .t{position:absolute;left:14mm;top:74mm;font-weight:900;font-size:46pt;line-height:1.16;color:var(--navy);letter-spacing:-.03em}
+.cvC .t span{background:linear-gradient(transparent 62%,var(--bl) 62%)}
+.cvC .s{position:absolute;left:14mm;top:142mm;font-size:12pt;color:var(--navy2);font-weight:600}
+.cvC .list{position:absolute;left:14mm;right:14mm;bottom:16mm;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1.4px solid var(--beige)}
+.cvC .list div{padding:3mm 0 0;font-size:8pt;color:var(--muted)}
+.cvC .list b{display:block;color:var(--navy);font-size:10pt;font-weight:800}
+.cvC .list b:before{content:"";display:inline-block;width:2.6mm;height:2.6mm;border-radius:50%;background:var(--beige);margin-right:1.5mm}
+.cvC .logo{position:absolute;left:50%;transform:translateX(-50%);bottom:24mm;width:40mm}
+.cvC .who{position:absolute;left:0;right:0;bottom:15mm;text-align:center;font-size:9pt;color:var(--navy);font-weight:700}
+.cvC .who i{font-style:normal;background:var(--navy);color:#fff;border-radius:3mm;padding:.4mm 2.5mm;margin-left:1.5mm}
+</style>
+<div class="card"><div class="lab">고등 국어 · 문학</div><div class="no">01</div>
+<div class="t">문학 작품<br><span>분석서</span></div>
+<div class="s">현대시 편 — 작품 정리부터 근거 해설까지</div>
+<div class="list"><div><b>작품 정리</b>원문 첨삭 · 흐름도</div><div><b>실전 문제</b>유형별 기출 변형</div><div><b>근거 해설</b>왜 정답 · 왜 오답</div></div></div>
+<img class="logo" src="../../logo_navy.png" alt="RICH ACADEMY">
+<div class="who">제작<i>이재규T</i></div>
+</section>
+<section class="page wpage"><div class="wingbg"></div><div class="run"><span class="rl">Ⅰ. 현대시 · 01 진달래꽃</span><span class="rline"></span><span class="rr">RICH ACADEMY<i>이재규T</i></span></div><div class="body">
+<div class="wh"><span class="wh-no">01</span><div><div class="wh-t">진달래꽃</div></div><span class="wh-a">김소월</span></div>
+<div class="wh-src">『개벽』(1922) 발표 · 시집 『진달래꽃』(1925) 수록</div>
+<div class="key"><span class="lab">핵심 한 줄</span>화자는 임과의 이별을 가정하고, 그 슬픔을 겉으로 드러내지 않은 채 헌신과 인내로 이겨 내려 한다.</div>
+<div class="poem">
+<div class="st">
+<div class="l"><span class="ln">1</span><span class="t">나 보기가 <span class="vw" data-n="1">역겨워</span></span><span class="ann"></span></div>
+<div class="l"><span class="ln">2</span><span class="t">가실 때에는</span><span class="ann">이별의 가정</span></div>
+<div class="l"><span class="ln">3</span><span class="t">말없이 고이 보내 드리우리다</span><span class="ann">경어체 · 체념</span></div>
+</div>
+<div class="st">
+<div class="l"><span class="ln">4</span><span class="t"><span class="vw" data-n="2">영변</span>에 <span class="vw" data-n="3">약산</span></span><span class="ann"></span></div>
+<div class="l"><span class="ln">5</span><span class="t">진달래꽃</span><span class="ann">사랑과 헌신</span></div>
+<div class="l"><span class="ln">6</span><span class="t"><span class="vw" data-n="4">아름</span> 따다 가실 길에 뿌리우리다</span><span class="ann"></span></div>
+</div>
+<div class="st">
+<div class="l"><span class="ln">7</span><span class="t">가시는 걸음걸음</span><span class="ann"></span></div>
+<div class="l"><span class="ln">8</span><span class="t">놓인 그 꽃을</span><span class="ann"></span></div>
+<div class="l"><span class="ln">9</span><span class="t">사뿐히 <span class="vw" data-n="5">즈려밟고</span> 가시옵소서</span><span class="ann">희생적 사랑</span></div>
+</div>
+<div class="st">
+<div class="l"><span class="ln">10</span><span class="t">나 보기가 <span class="vw" data-n="1">역겨워</span></span><span class="ann">1연 반복 · 수미상관</span></div>
+<div class="l"><span class="ln">11</span><span class="t">가실 때에는</span><span class="ann"></span></div>
+<div class="l"><span class="ln">12</span><span class="t">죽어도 아니 눈물 흘리우리다</span><span class="ann">반어 · 슬픔의 인내</span></div>
+</div>
+<div class="by">— 김소월, 「진달래꽃」 —</div></div>
+<div class="sumcard"><div class="sec-t"><span>Summary</span>작품 정리</div><div class="sum-grid"><div class="k">갈래</div><div class="d">자유시, 서정시</div><div class="k">성격</div><div class="d">전통적, 민요적, 애상적</div><div class="k">운율</div><div class="d">7·5조, 3음보의 민요적 율격</div><div class="k">주제</div><div class="d">이별의 정한(情恨)과 그 승화</div><div class="k">특징</div><div class="d"><ol class="feat"><li>1연과 4연이 같은 구조를 이루는 <b>수미상관</b>으로 구조적 안정감을 줌.</li><li>'죽어도 아니 눈물 흘리우리다'의 <b>반어적 표현</b>으로 슬픔을 오히려 강하게 드러냄.</li><li>'-우리다', '-옵소서'의 <b>경어체</b>로 공손하고 절제된 어조를 드러냄.</li><li>'가실 때에는'처럼 이별을 <b>가정</b>하여 말함(아직 이별이 일어나지 않음).</li></ol></div></div></div>
+<div class="block"><div class="sec-t"><span>Flow</span>시상의 흐름</div><div class="flow"><div class="fc"><div class="fa">1연</div><div class="fb">이별의 상황 가정</div><div class="fx">체념</div></div><div class="arr">→</div><div class="fc"><div class="fa">2연</div><div class="fb">떠나는 임에 대한 축복</div><div class="fx">헌신</div></div><div class="arr">→</div><div class="fc"><div class="fa">3연</div><div class="fb">꽃을 밟고 가라는 당부</div><div class="fx">희생적 사랑</div></div><div class="arr">→</div><div class="fc"><div class="fa">4연</div><div class="fb">눈물을 흘리지 않겠다는 다짐</div><div class="fx">슬픔의 인내(반어)</div></div></div></div></div><div class="wing" style="top:62mm"><div class="wt">어휘 풀이</div><div class="v"><span class="vn">1</span><b>역겨워</b> 역정이 나거나 속에 거슬리게 싫어서.</div><div class="v"><span class="vn">2</span><b>영변</b> 평안북도에 있는 지명.</div><div class="v"><span class="vn">3</span><b>약산</b> 영변에 있는 산. 진달래꽃으로 이름난 곳.</div><div class="v"><span class="vn">4</span><b>아름</b> 두 팔을 둥글게 모아 만든 둘레. 여기서는 '한 아름'.</div><div class="v"><span class="vn">5</span><b>즈려밟고</b> '지르밟고'의 방언. 위에서 내리눌러 밟고.</div></div><div class="wing" style="top:142mm"><div class="wt">화자와 상황</div>떠나려는 임을 보내야 하는 화자. 이별은 아직 일어나지 않았고, '그때'를 가정하여 말한다.</div><div class="wing" style="top:196mm"><div class="wt">함께 읽기</div>고려 가요 「가시리」, 「서경별곡」 — 이별의 정한이라는 전통적 정서를 잇는다.</div><div class="foot"><span>문학 작품 분석 · 현대시</span><span class="pn">12</span></div></section>
+<section class="page qpage"><div class="wingbg"></div><div class="run"><span class="rl">Ⅰ. 현대시 · 01 진달래꽃 — 실전 문제</span><span class="rline"></span><span class="rr">RICH ACADEMY<i>이재규T</i></span></div><div class="body"><div class="cols"><div class="intro">[1~4] 다음 시를 읽고 물음에 답하시오.</div><div class="exam-poem"><div class="poem">
+<div class="st">
+<div class="l"><span class="t">나 보기가 역겨워</span><span class="ann"></span></div>
+<div class="l"><span class="t">가실 때에는</span><span class="ann"></span></div>
+<div class="l"><span class="t">말없이 고이 보내 드리우리다</span><span class="ann"></span></div>
+</div>
+<div class="st">
+<div class="l"><span class="t">영변에 약산</span><span class="ann"></span></div>
+<div class="l"><span class="t">진달래꽃</span><span class="ann"></span></div>
+<div class="l"><span class="t">아름 따다 가실 길에 뿌리우리다</span><span class="ann"></span></div>
+</div>
+<div class="st">
+<div class="l"><span class="t">가시는 걸음걸음</span><span class="ann"></span></div>
+<div class="l"><span class="t">놓인 그 꽃을</span><span class="ann"></span></div>
+<div class="l"><span class="t">사뿐히 즈려밟고 가시옵소서</span><span class="ann"></span></div>
+</div>
+<div class="st">
+<div class="l"><span class="t">나 보기가 역겨워</span><span class="ann"></span></div>
+<div class="l"><span class="t">가실 때에는</span><span class="ann"></span></div>
+<div class="l"><span class="t">죽어도 아니 눈물 흘리우리다</span><span class="ann"></span></div>
+</div>
+<div class="by">— 김소월, 「진달래꽃」 —</div></div></div><div class="q"><div class="qh"><span class="qn">1</span><span class="qtag">표현상 특징</span><span class="qsrc">자체 제작</span></div><div class="stem">윗글의 표현상 특징으로 적절하지 <u>않은</u> 것은?</div><ul class="choices"><li><span class="cn">①</span> 수미상관의 구성으로 구조적 안정감을 준다.</li><li><span class="cn">②</span> 경어체 어미를 사용하여 공손하고 절제된 어조를 드러낸다.</li><li><span class="cn">③</span> 3음보의 율격을 활용하여 민요적 리듬감을 형성한다.</li><li><span class="cn">④</span> 반어적 표현을 통해 이별의 슬픔을 오히려 강하게 드러낸다.</li><li><span class="cn">⑤</span> 색채의 대비를 통해 화자의 내적 갈등을 시각적으로 형상화한다.</li></ul></div><div class="q"><div class="qh"><span class="qn">2</span><span class="qtag">시어의 의미</span><span class="qsrc">자체 제작</span></div><div class="stem">'진달래꽃'에 대한 이해로 가장 적절한 것은?</div><ul class="choices"><li><span class="cn">①</span> 화자가 임에게 품고 있는 원망을 상징한다.</li><li><span class="cn">②</span> 임에 대한 화자의 사랑과 헌신을 드러내는 대상이다.</li><li><span class="cn">③</span> 임과 화자가 함께 보냈던 과거의 추억을 떠올리게 한다.</li><li><span class="cn">④</span> 임이 떠나는 것을 막으려는 화자의 의지를 드러낸다.</li><li><span class="cn">⑤</span> 이별 후 화자가 새롭게 얻게 된 깨달음을 상징한다.</li></ul></div><div class="q"><div class="qh"><span class="qn">3</span><span class="qtag">외적 준거에 따른 감상</span><span class="qsrc">자체 제작</span></div><div class="stem"><span class="nw">&lt;보기&gt;</span>를 바탕으로 윗글을 감상한 내용으로 적절하지 <u>않은</u> 것은?</div><div class="bogi"><span class="bogi-t">보기</span>「진달래꽃」은 고려 가요 「가시리」 이래 이어져 온 이별의 정한을 계승하고 있다. 화자는 임과의 이별이라는 상황을 가정하고, 이별의 슬픔을 겉으로 드러내지 않고 속으로 삭이며 이를 인내하려는 태도를 보인다.</div><ul class="choices"><li><span class="cn">①</span> '가실 때에는'에서 이별이 아직 일어나지 않은 가정적 상황임을 알 수 있군.</li><li><span class="cn">②</span> '말없이 고이 보내 드리우리다'에서 이별의 슬픔을 겉으로 드러내지 않으려는 태도를 엿볼 수 있군.</li><li><span class="cn">③</span> '아름 따다 가실 길에 뿌리우리다'에서 떠나는 임을 축복하려는 마음을 엿볼 수 있군.</li><li><span class="cn">④</span> '사뿐히 즈려밟고 가시옵소서'에서 떠나는 임을 원망하며 임에게 고통을 주려는 의도를 알 수 있군.</li><li><span class="cn">⑤</span> '죽어도 아니 눈물 흘리우리다'에서 슬픔을 인내하려는 의지를 반어적으로 표현하고 있군.</li></ul></div><div class="q essay"><div class="qh"><span class="qn">4</span><span class="qtag">서술형</span><span class="qsrc">자체 제작</span></div><div class="stem">윗글에서 반어적 표현이 쓰인 시행을 찾아 쓰고, 그 표현의 효과를 한 문장으로 서술하시오.</div><div class="alines"><div>시행 :</div><div>효과 :</div></div></div></div></div><div class="wing" style="top:22mm;text-align:right;color:var(--gold);font-weight:800">정답과 해설 4쪽</div><div class="wing" style="top:86mm"><div class="wt">개념 | 반어</div>겉으로 하는 말과 속뜻을 반대로 하여 의미를 강조하는 표현. 예) '죽어도 아니 눈물 흘리우리다'</div><div class="wing" style="top:110mm"><div class="wt">개념 | 수미상관</div>시의 처음과 끝에 같거나 비슷한 구절을 배치하는 방법. 구조적 안정감과 운율을 줌.</div><div class="foot"><span>문학 작품 분석 · 현대시</span><span class="pn">13</span></div></section>
+<section class="page xpage"><div class="wingbg"></div><div class="run"><span class="rl">정답과 해설 · 현대시 01</span><span class="rline"></span><span class="rr">RICH ACADEMY<i>이재규T</i></span></div><div class="body"><div class="ex"><div class="exh"><span class="exn">1</span><span class="ext">표현상 특징</span><span class="exa">정답 <span class="cn">⑤</span></span></div><div class="why"><span class="tag t-ok">왜 정답?</span><div class="ch"><b><span class="cn">⑤</span></b> <span class="strike">색채의 대비를 통해 화자의 내적 갈등을</span> 시각적으로 형상화한다.<span class="memo">색채 대비 없음</span></div><p>이 시에는 색채를 대비하는 표현이 없다. 화자는 이별의 슬픔을 절제된 어조로 말할 뿐, 색채 이미지로 내적 갈등을 형상화하지 않는다.</p></div><div class="wrong"><span class="tag t-no">왜 오답?</span><ul><li><b><span class="cn">①</span></b> 1연과 4연이 '나 보기가 역겨워 / 가실 때에는'으로 같은 구조를 이루는 수미상관이다.</li><li><b><span class="cn">②</span></b> '드리우리다', '가시옵소서' 등 경어체로 공손하고 절제된 어조를 드러낸다.</li><li><b><span class="cn">③</span></b> '나 보기가 / 역겨워 / 가실 때에는'처럼 3음보로 끊어 읽히며 민요적 리듬감을 만든다.</li><li><b><span class="cn">④</span></b> '죽어도 아니 눈물 흘리우리다'는 울지 않겠다고 말하지만 오히려 깊은 슬픔을 드러내는 반어이다.</li></ul></div></div><div class="ex"><div class="exh"><span class="exn">2</span><span class="ext">시어의 의미</span><span class="exa">정답 <span class="cn">②</span></span></div><div class="why"><span class="tag t-ok">왜 정답?</span><div class="ch"><b><span class="cn">②</span></b> 임에 대한 화자의 사랑과 헌신을 드러내는 대상이다.</div><p>'진달래꽃'은 화자가 떠나는 임의 길에 뿌리는 꽃으로, 임에 대한 사랑과 헌신을 드러낸다.</p><div class="evid"><span class="el">근거</span>아름 따다 가실 길에 뿌리우리다 (2연) / 사뿐히 즈려밟고 가시옵소서 (3연)</div></div><div class="wrong"><span class="tag t-no">왜 오답?</span><ul><li><b><span class="cn">①</span></b> 원망이 아니라 떠나는 임을 축복하고 헌신하는 마음을 담고 있다.</li><li><b><span class="cn">③</span></b> 임과 함께한 과거의 추억은 시에 드러나지 않는다.</li><li><b><span class="cn">④</span></b> 화자는 임을 막지 않고 '말없이 고이 보내 드리우리다'라고 한다.</li><li><b><span class="cn">⑤</span></b> 이별 후가 아니라, 가정된 이별의 순간에 임에게 바치는 꽃이다.</li></ul></div></div><div class="ex"><div class="exh"><span class="exn">3</span><span class="ext">외적 준거에 따른 감상</span><span class="exa">정답 <span class="cn">④</span></span></div><div class="why"><span class="tag t-ok">왜 정답?</span><div class="ch"><b><span class="cn">④</span></b> '사뿐히 즈려밟고 가시옵소서'에서 <span class="strike">떠나는 임을 원망하며 임에게 고통을 주려는 의도</span>를 알 수 있군.<span class="memo">원망 ✕ → 희생적 사랑</span></div><p>'사뿐히 즈려밟고'는 자신의 사랑(꽃)을 밟고 가라는 희생적 사랑의 표현이다. 원망이나 임에게 고통을 주려는 의도는 드러나지 않으며, <span class="nw">&lt;보기&gt;</span>의 '슬픔을 속으로 삭이며 인내하는 태도'와도 어긋난다.</p></div><div class="wrong"><span class="tag t-no">왜 오답?</span><ul><li><b><span class="cn">①</span></b> '~때에는'은 이별이 아직 일어나지 않은 가정적 상황을 나타낸다.</li><li><b><span class="cn">②</span></b> '말없이 고이'에서 슬픔을 드러내지 않고 임을 보내려는 태도가 드러난다.</li><li><b><span class="cn">③</span></b> 임이 갈 길에 꽃을 뿌리는 것은 떠나는 임에 대한 축복이다.</li><li><b><span class="cn">⑤</span></b> '죽어도'라는 강한 말로 울지 않겠다고 다짐하는 것은 슬픔을 참는 반어적 표현이다.</li></ul></div><div class="trap"><div class="trap-h">매력 오답 <span class="cn">⑤</span></div><p>'죽어도 아니 눈물 흘리우리다'를 글자 그대로 '슬프지 않다'로 읽으면 <span class="cn">⑤</span>가 틀렸다고 생각하기 쉽다. '죽어도'라는 강한 말은 오히려 참기 어려운 슬픔을 드러내므로, 반어로 본 <span class="cn">⑤</span>는 적절하다.</p></div></div><div class="ex"><div class="exh"><span class="exn">4</span><span class="ext">서술형</span><span class="exa">예시 답안</span></div><div class="why"><p class="model">시행: '죽어도 아니 눈물 흘리우리다' / 효과: 눈물을 흘리지 않겠다고 말하지만, 오히려 참기 어려운 이별의 슬픔을 더욱 강하게 드러낸다.</p></div><div class="wrong"><span class="tag t-no">채점 요소</span><ul class="pts"><li>시행을 정확히 찾아 씀</li><li>겉말(울지 않음)과 속뜻(깊은 슬픔)이 반대임을 밝힘</li><li>슬픔이 강조되는 효과를 씀</li></ul></div></div></div><div class="wing answ" style="top:24mm"><div class="wt">빠른 정답</div><span class="ans"><b>1</b> <span class="cn">⑤</span></span><span class="ans"><b>2</b> <span class="cn">②</span></span><span class="ans"><b>3</b> <span class="cn">④</span></span><span class="ans"><b>4</b> 서술형</span><div style="margin-top:2mm;color:var(--muted)">본책 13쪽</div></div><div class="wing" style="top:80mm"><div class="wt">이렇게 보세요</div><b>왜 정답?</b> 정답 선지의 틀린 곳(취소선)과 그 까닭.<br><b>왜 오답?</b> 나머지 선지가 맞는 근거.<br><b>매력 오답</b> 많이 헷갈리는 선지.</div><div class="foot"><span>문학 작품 분석 · 현대시</span><span class="pn">4</span></div></section></body></html>
