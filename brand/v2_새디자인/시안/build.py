@@ -515,7 +515,7 @@ CSS_C = """
 .wing .vn{font-family:Bod;font-weight:700;color:var(--gold);margin-right:1mm}
 .wing .v b{color:var(--navy)}
 .wh{display:flex;align-items:flex-end;gap:4mm}
-.wh-no{font-family:Bod;font-weight:700;font-size:54pt;line-height:.78;color:#fff;-webkit-text-stroke:1.2px var(--navy)}
+.wh-no{font-family:Bod;font-weight:700;font-size:54pt;line-height:.78;color:var(--navy)}
 .wh-t{font-size:24pt;font-weight:800;color:var(--navy);letter-spacing:-.02em;line-height:1}
 .wh-a{font-size:9.6pt;color:var(--gold);font-weight:700}
 .wh-src{font-size:7.4pt;color:var(--muted);margin-top:2mm}
@@ -691,6 +691,25 @@ window.__balance = () => {
     el.style.textAlign = keepAlign;
   }
   return n;
+};
+// 해설 쪽: 아래 여백이 많이 남으면, 남는 여백의 절반까지 해설 사이 간격으로 나눠 쓴다
+window.__spread = () => {
+  const mm = 96 / 25.4, out = [];
+  for (const pg of document.querySelectorAll('.xpage')) {
+    const body = pg.querySelector('.body'), exs = [...pg.querySelectorAll('.ex')];
+    if (!body || exs.length < 2) continue;
+    const limit = body.getBoundingClientRect().bottom;
+    const bottom = () => Math.max(...exs.map(e => e.getBoundingClientRect().bottom));
+    const left = limit - bottom();
+    if (left < 12 * mm) { out.push(0); continue; }
+    const target = limit - left / 2;
+    const base = exs.map(e => parseFloat(getComputedStyle(e).marginBottom));
+    const set = x => exs.forEach((e, i) => { if (i < exs.length - 1) e.style.marginBottom = (base[i] + x) + 'px'; });
+    let lo = 0, hi = left;
+    for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; set(m); if (bottom() <= target) lo = m; else hi = m; }
+    set(lo); out.push(Math.round(lo / mm * 10) / 10);
+  }
+  return out;
 };
 </script>"""
 
