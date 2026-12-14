@@ -67,6 +67,31 @@ u{text-underline-offset:2px}
 .poem .ann:not(:empty):before{content:"— ";color:var(--beige)}
 .poem .vw{border-bottom:1px dotted var(--gold)}
 .poem .by{text-align:right;font-size:8.2pt;color:var(--muted);margin-top:1mm}
+/* 밑줄 + 바로 밑 주석 */
+:root{--gv:#3F6B98;--ge:#A9533C}
+.gpoem{line-height:1.5;font-size:10.8pt}
+.gpoem .l{padding-bottom:5.8mm}
+.gpoem .st{margin-bottom:2.4mm}
+.gpoem .by{margin-top:0}
+.gpoem .ln{align-self:flex-start;padding-top:1mm}
+.gl{position:relative;display:inline-block}
+.gl .gw{padding-bottom:.3mm}
+.gv .gw{border-bottom:1px solid var(--gv)}
+.ge .gw{border-bottom:1px solid var(--ge)}
+.gl .gn{position:absolute;left:0;top:100%;min-width:100%;margin-top:.5mm;text-align:center;white-space:nowrap;
+ font-family:Pre;font-size:7.4pt;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.gv .gn{color:var(--gv)}.ge .gn{color:var(--ge)}
+.glegend{display:flex;gap:4mm;justify-content:flex-end;font-size:7pt;font-weight:600;margin:-1mm 0 1.5mm}
+.glegend span:before{content:"";display:inline-block;width:4mm;border-bottom:1.2px solid;vertical-align:middle;margin-right:1.2mm}
+.glegend .lv{color:var(--gv)}.glegend .le{color:var(--ge)}
+.gpw{grid-template-columns:1fr 66mm;gap:7mm;margin-top:1mm}
+.gpw .notes .sec-t em{font-family:Bod;font-style:italic;font-weight:400;color:var(--beige);font-size:9pt;margin-left:1.5mm}
+.gpw .sum-grid{grid-template-columns:11mm 1fr;font-size:8.4pt;line-height:1.55}
+.gpw .sum-grid .k,.gpw .sum-grid .d{padding:1.2mm 0}
+.gpw .sum-grid .k{font-size:7.8pt}
+.gpw .feat{padding-left:3.8mm}
+.gpw .feat li{margin:.6mm 0}
+.gpw .notes .who{margin-top:6mm}
 .notes .sec-t{font-size:10pt;font-weight:700;color:var(--navy);border-bottom:.5px solid var(--navy);padding-bottom:1mm;margin-bottom:2mm}
 .notes .v{font-size:8.2pt;line-height:1.55;padding:1.3mm 0;border-bottom:.5px dotted var(--line);display:grid;grid-template-columns:14mm 1fr;column-gap:1.5mm}
 .notes .vn{display:none}
@@ -188,8 +213,9 @@ window.__balance = () => {
       }
       el.style.letterSpacing = best === null ? '' : best.toFixed(2) + 'em';
       // 2) 그래도 안 되면 남는 폭을 띄어쓰기 대신 글자 사이로 나눈다(= 그 줄의 자간을 넓힘)
-      if (best === null && l0 <= 3) el.style.textJustify = 'inter-character';
-      if (best !== null || l0 <= 3) n++;
+      const spreadOK = l0 <= 3 && b0 <= fs * 3.2;
+      if (best === null && spreadOK) el.style.textJustify = 'inter-character';
+      if (best !== null || spreadOK) n++;
     }
     el.style.textAlign = keepAlign;
   }
@@ -247,31 +273,30 @@ window.__spread = () => {
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">진달래꽃</span><span class="wh-a">김소월</span>
 <span class="wh-src">『개벽』(1922) 발표 · 시집 『진달래꽃』(1925) 수록</span></div>
 <div class="key"><span class="lab">핵심 한 줄</span><span class="kt">화자는 임과의 이별을 가정하고, 그 슬픔을 겉으로 드러내지 않은 채 헌신과 인내로 이겨 내려 한다.</span></div>
-<div class="pw"><div class="poem">
+<div class="pw gpw"><div><div class="glegend"><span class="lv">어휘 풀이</span><span class="le">표현 · 의미</span></div><div class="poem gpoem">
 <div class="st">
-<div class="l"><span class="ln">1</span><span class="t">나 보기가 <span class="vw" data-n="1">역겨워</span></span><span class="ann"></span></div>
-<div class="l"><span class="ln">2</span><span class="t">가실 때에는</span><span class="ann">이별의 가정</span></div>
-<div class="l"><span class="ln">3</span><span class="t">말없이 고이 보내 드리우리다</span><span class="ann">경어체 · 체념</span></div>
+<div class="l"><span class="ln">1</span><span class="t">나 보기가 <span class="gl gv"><span class="gw">역겨워</span><span class="gn">싫어서, 거슬려서</span></span></span></div>
+<div class="l"><span class="ln">2</span><span class="t"><span class="gl ge"><span class="gw">가실 때에는</span><span class="gn">이별의 가정</span></span></span></div>
+<div class="l"><span class="ln">3</span><span class="t"><span class="gl ge"><span class="gw">말없이 고이 보내</span><span class="gn">체념 · 절제</span></span> <span class="gl ge"><span class="gw">드리우리다</span><span class="gn">경어체</span></span></span></div>
 </div>
 <div class="st">
-<div class="l"><span class="ln">4</span><span class="t"><span class="vw" data-n="2">영변</span>에 <span class="vw" data-n="3">약산</span></span><span class="ann"></span></div>
-<div class="l"><span class="ln">5</span><span class="t">진달래꽃</span><span class="ann">사랑과 헌신</span></div>
-<div class="l"><span class="ln">6</span><span class="t"><span class="vw" data-n="4">아름</span> 따다 가실 길에 뿌리우리다</span><span class="ann"></span></div>
+<div class="l"><span class="ln">4</span><span class="t"><span class="gl gv"><span class="gw">영변에 약산</span><span class="gn">평북 영변의 산(진달래 명소)</span></span></span></div>
+<div class="l"><span class="ln">5</span><span class="t"><span class="gl ge"><span class="gw">진달래꽃</span><span class="gn">화자의 사랑과 정성</span></span></span></div>
+<div class="l"><span class="ln">6</span><span class="t"><span class="gl gv"><span class="gw">아름</span><span class="gn">두 팔 둘레</span></span> 따다 <span class="gl ge"><span class="gw">가실 길에 뿌리우리다</span><span class="gn">축복 · 헌신</span></span></span></div>
 </div>
 <div class="st">
-<div class="l"><span class="ln">7</span><span class="t">가시는 걸음걸음</span><span class="ann"></span></div>
-<div class="l"><span class="ln">8</span><span class="t">놓인 그 꽃을</span><span class="ann"></span></div>
-<div class="l"><span class="ln">9</span><span class="t">사뿐히 <span class="vw" data-n="5">즈려밟고</span> 가시옵소서</span><span class="ann">희생적 사랑</span></div>
+<div class="l"><span class="ln">7</span><span class="t">가시는 걸음걸음</span></div>
+<div class="l"><span class="ln">8</span><span class="t">놓인 <span class="gl ge"><span class="gw">그 꽃</span><span class="gn">화자의 분신</span></span>을</span></div>
+<div class="l"><span class="ln">9</span><span class="t">사뿐히 <span class="gl gv"><span class="gw">즈려밟고</span><span class="gn">내리눌러 밟고</span></span> <span class="gl ge"><span class="gw">가시옵소서</span><span class="gn">희생적 사랑</span></span></span></div>
 </div>
 <div class="st">
-<div class="l"><span class="ln">10</span><span class="t">나 보기가 <span class="vw" data-n="1">역겨워</span></span><span class="ann">1연 반복 · 수미상관</span></div>
-<div class="l"><span class="ln">11</span><span class="t">가실 때에는</span><span class="ann"></span></div>
-<div class="l"><span class="ln">12</span><span class="t">죽어도 아니 눈물 흘리우리다</span><span class="ann">반어 · 슬픔의 인내</span></div>
+<div class="l"><span class="ln">10</span><span class="t"><span class="gl ge"><span class="gw">나 보기가 역겨워</span><span class="gn">1연 반복 · 수미상관</span></span></span></div>
+<div class="l"><span class="ln">11</span><span class="t">가실 때에는</span></div>
+<div class="l"><span class="ln">12</span><span class="t"><span class="gl ge"><span class="gw">죽어도 아니 눈물 흘리우리다</span><span class="gn">반어 · 슬픔의 인내</span></span></span></div>
 </div>
-<div class="by">— 김소월, 「진달래꽃」 —</div></div>
-<aside class="notes"><div class="sec-t">어휘 풀이</div><div class="v"><span class="vn">1</span><b class="vt">역겨워</b><span class="vd">역정이 나거나 속에 거슬리게 싫어서.</span></div><div class="v"><span class="vn">2</span><b class="vt">영변</b><span class="vd">평안북도에 있는 지명.</span></div><div class="v"><span class="vn">3</span><b class="vt">약산</b><span class="vd">영변에 있는 산. 진달래꽃으로 이름난 곳.</span></div><div class="v"><span class="vn">4</span><b class="vt">아름</b><span class="vd">두 팔을 둥글게 모아 만든 둘레. 여기서는 '한 아름'.</span></div><div class="v"><span class="vn">5</span><b class="vt">즈려밟고</b><span class="vd">'지르밟고'의 방언. 위에서 내리눌러 밟고.</span></div>
+<div class="by">— 김소월, 「진달래꽃」 —</div></div></div>
+<aside class="notes"><div class="sec-t">작품 정리 <em>Summary</em></div><div class="sum-grid"><div class="k">갈래</div><div class="d">자유시, 서정시</div><div class="k">성격</div><div class="d">전통적, 민요적, 애상적</div><div class="k">운율</div><div class="d">7·5조, 3음보의 민요적 율격</div><div class="k">주제</div><div class="d">이별의 정한(情恨)과 그 승화</div><div class="k">특징</div><div class="d"><ol class="feat"><li>1연과 4연이 같은 구조를 이루는 <b>수미상관</b>으로 구조적 안정감을 줌.</li><li>'죽어도 아니 눈물 흘리우리다'의 <b>반어적 표현</b>으로 슬픔을 오히려 강하게 드러냄.</li><li>'-우리다', '-옵소서'의 <b>경어체</b>로 공손하고 절제된 어조를 드러냄.</li><li>'가실 때에는'처럼 이별을 <b>가정</b>하여 말함(아직 이별이 일어나지 않음).</li></ol></div></div>
 <div class="who"><b>화자와 상황</b>떠나려는 임을 보내야 하는 화자. 이별은 아직 일어나지 않았고, 화자는 '그때'를 가정하여 말한다.</div></aside></div>
-<div class="block"><div class="sec-t">작품 정리 <em>Summary</em></div><div class="sum-grid"><div class="k">갈래</div><div class="d">자유시, 서정시</div><div class="k">성격</div><div class="d">전통적, 민요적, 애상적</div><div class="k">운율</div><div class="d">7·5조, 3음보의 민요적 율격</div><div class="k">주제</div><div class="d">이별의 정한(情恨)과 그 승화</div><div class="k">특징</div><div class="d"><ol class="feat"><li>1연과 4연이 같은 구조를 이루는 <b>수미상관</b>으로 구조적 안정감을 줌.</li><li>'죽어도 아니 눈물 흘리우리다'의 <b>반어적 표현</b>으로 슬픔을 오히려 강하게 드러냄.</li><li>'-우리다', '-옵소서'의 <b>경어체</b>로 공손하고 절제된 어조를 드러냄.</li><li>'가실 때에는'처럼 이별을 <b>가정</b>하여 말함(아직 이별이 일어나지 않음).</li></ol></div></div></div>
 <div class="block"><div class="sec-t">시상의 흐름 <em>Flow</em></div><div class="flow"><div class="fc"><div class="fa">1연</div><div class="fb">이별의 상황 가정</div><div class="fx">체념</div></div><div class="arr">→</div><div class="fc"><div class="fa">2연</div><div class="fb">떠나는 임에 대한 축복</div><div class="fx">헌신</div></div><div class="arr">→</div><div class="fc"><div class="fa">3연</div><div class="fb">꽃을 밟고 가라는 당부</div><div class="fx">희생적 사랑</div></div><div class="arr">→</div><div class="fc"><div class="fa">4연</div><div class="fb">눈물을 흘리지 않겠다는 다짐</div><div class="fx">슬픔의 인내(반어)</div></div></div></div>
 <div class="link"><b>함께 읽기</b>고려 가요 「가시리」, 「서경별곡」 — 이별의 정한이라는 전통적 정서를 잇는다.</div></div><div class="foot"><span>문학 작품 분석 · 현대시</span><span class="pn">12</span></div></section>
 <section class="page qpage"><div class="run"><span class="rl">현대시 · 01 진달래꽃 — 실전 문제</span><span class="rr">RICH ACADEMY<i>이재규T</i></span></div><div class="body"><div class="cols"><div class="tolink">정답과 해설 4쪽</div>

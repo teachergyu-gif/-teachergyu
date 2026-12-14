@@ -174,8 +174,9 @@ window.__balance = () => {
       }
       el.style.letterSpacing = best === null ? '' : best.toFixed(2) + 'em';
       // 2) 그래도 안 되면 남는 폭을 띄어쓰기 대신 글자 사이로 나눈다(= 그 줄의 자간을 넓힘)
-      if (best === null && l0 <= 3) el.style.textJustify = 'inter-character';
-      if (best !== null || l0 <= 3) n++;
+      const spreadOK = l0 <= 3 && b0 <= fs * 3.2;
+      if (best === null && spreadOK) el.style.textJustify = 'inter-character';
+      if (best !== null || spreadOK) n++;
     }
     el.style.textAlign = keepAlign;
   }

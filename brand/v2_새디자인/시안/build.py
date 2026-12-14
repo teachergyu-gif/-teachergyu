@@ -79,6 +79,23 @@ def poem_html(numbers=True, ann=True, vocab=True):
     return "\n".join(out)
 
 
+def gloss_poem_html():
+    """시안 A 작품 정리용: 밑줄 + 바로 밑 주석(어휘=파랑, 표현=벽돌색)."""
+    from content import GLOSS
+    out, n = ['<div class="poem gpoem">'], 0
+    for st in STANZAS:
+        out.append('<div class="st">')
+        for line in st:
+            n += 1
+            t = line
+            for w, kind, note in GLOSS.get(n, []):
+                t = t.replace(w, f'<span class="gl g{kind}"><span class="gw">{w}</span><span class="gn">{note}</span></span>', 1)
+            out.append(f'<div class="l"><span class="ln">{n}</span><span class="t">{t}</span></div>')
+        out.append('</div>')
+    out.append(f'<div class="by">— {AUTHOR}, 「{TITLE}」 —</div></div>')
+    return "\n".join(out)
+
+
 def vocab_html():
     return "".join(f'<div class="v"><span class="vn">{i+1}</span><b class="vt">{w}</b><span class="vd">{d}</span></div>'
                    for i, (w, d) in enumerate(VOCAB))
@@ -189,6 +206,31 @@ CSS_A = """
 .poem .ann:not(:empty):before{content:"— ";color:var(--beige)}
 .poem .vw{border-bottom:1px dotted var(--gold)}
 .poem .by{text-align:right;font-size:8.2pt;color:var(--muted);margin-top:1mm}
+/* 밑줄 + 바로 밑 주석 */
+:root{--gv:#3F6B98;--ge:#A9533C}
+.gpoem{line-height:1.5;font-size:10.8pt}
+.gpoem .l{padding-bottom:5.8mm}
+.gpoem .st{margin-bottom:2.4mm}
+.gpoem .by{margin-top:0}
+.gpoem .ln{align-self:flex-start;padding-top:1mm}
+.gl{position:relative;display:inline-block}
+.gl .gw{padding-bottom:.3mm}
+.gv .gw{border-bottom:1px solid var(--gv)}
+.ge .gw{border-bottom:1px solid var(--ge)}
+.gl .gn{position:absolute;left:0;top:100%;min-width:100%;margin-top:.5mm;text-align:center;white-space:nowrap;
+ font-family:Pre;font-size:7.4pt;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.gv .gn{color:var(--gv)}.ge .gn{color:var(--ge)}
+.glegend{display:flex;gap:4mm;justify-content:flex-end;font-size:7pt;font-weight:600;margin:-1mm 0 1.5mm}
+.glegend span:before{content:"";display:inline-block;width:4mm;border-bottom:1.2px solid;vertical-align:middle;margin-right:1.2mm}
+.glegend .lv{color:var(--gv)}.glegend .le{color:var(--ge)}
+.gpw{grid-template-columns:1fr 66mm;gap:7mm;margin-top:1mm}
+.gpw .notes .sec-t em{font-family:Bod;font-style:italic;font-weight:400;color:var(--beige);font-size:9pt;margin-left:1.5mm}
+.gpw .sum-grid{grid-template-columns:11mm 1fr;font-size:8.4pt;line-height:1.55}
+.gpw .sum-grid .k,.gpw .sum-grid .d{padding:1.2mm 0}
+.gpw .sum-grid .k{font-size:7.8pt}
+.gpw .feat{padding-left:3.8mm}
+.gpw .feat li{margin:.6mm 0}
+.gpw .notes .who{margin-top:6mm}
 .notes .sec-t{font-size:10pt;font-weight:700;color:var(--navy);border-bottom:.5px solid var(--navy);padding-bottom:1mm;margin-bottom:2mm}
 .notes .v{font-size:8.2pt;line-height:1.55;padding:1.3mm 0;border-bottom:.5px dotted var(--line);display:grid;grid-template-columns:14mm 1fr;column-gap:1.5mm}
 .notes .vn{display:none}
@@ -322,10 +364,9 @@ def build_a():
 <div class="wh"><span class="wh-no">01</span><span class="wh-t">{TITLE}</span><span class="wh-a">{AUTHOR}</span>
 <span class="wh-src">{SOURCE}</span></div>
 <div class="key"><span class="lab">핵심 한 줄</span><span class="kt">{KEY_LINE}</span></div>
-<div class="pw">{poem_html()}
-<aside class="notes"><div class="sec-t">어휘 풀이</div>{vocab_html()}
+<div class="pw gpw"><div><div class="glegend"><span class="lv">어휘 풀이</span><span class="le">표현 · 의미</span></div>{gloss_poem_html()}</div>
+<aside class="notes"><div class="sec-t">작품 정리 <em>Summary</em></div>{summary_html()}
 <div class="who"><b>화자와 상황</b>떠나려는 임을 보내야 하는 화자. 이별은 아직 일어나지 않았고, 화자는 '그때'를 가정하여 말한다.</div></aside></div>
-<div class="block"><div class="sec-t">작품 정리 <em>Summary</em></div>{summary_html()}</div>
 <div class="block"><div class="sec-t">시상의 흐름 <em>Flow</em></div>{flow_html()}</div>
 <div class="link"><b>함께 읽기</b>{LINK}</div>"""
     qs = QUESTIONS
@@ -703,8 +744,9 @@ window.__balance = () => {
       }
       el.style.letterSpacing = best === null ? '' : best.toFixed(2) + 'em';
       // 2) 그래도 안 되면 남는 폭을 띄어쓰기 대신 글자 사이로 나눈다(= 그 줄의 자간을 넓힘)
-      if (best === null && l0 <= 3) el.style.textJustify = 'inter-character';
-      if (best !== null || l0 <= 3) n++;
+      const spreadOK = l0 <= 3 && b0 <= fs * 3.2;
+      if (best === null && spreadOK) el.style.textJustify = 'inter-character';
+      if (best !== null || spreadOK) n++;
     }
     el.style.textAlign = keepAlign;
   }
