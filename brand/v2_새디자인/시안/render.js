@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs');
   const D = __dirname;
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const p = await b.newPage();
-  for (const f of fs.readdirSync(D).filter(f => /^시안.*\.html$/.test(f))) {
+  for (const f of fs.readdirSync(D).filter(f => /\.html$/.test(f) && (process.argv.length < 3 || process.argv.slice(2).some(a => f.includes(a))))) {
     await p.goto('file://' + path.join(D, f), { waitUntil: 'networkidle' });
     await p.evaluate(() => document.fonts.ready);
     // 넘침 검사: 본문이 쪽 밖으로 나가면 알림

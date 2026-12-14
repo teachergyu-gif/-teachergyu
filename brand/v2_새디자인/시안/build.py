@@ -103,28 +103,30 @@ def question_html(q, num_cls="qn"):
             f'<div class="stem">{q["stem"]}</div>{bogi}<ul class="choices">{ch}</ul></div>')
 
 
-def essay_html():
-    e = ESSAY
+def essay_html(e=None):
+    e = e or ESSAY
+    lines = "".join(f'<div>{t}</div>' for t in e.get("lines", ["시행 :", "효과 :"]))
     return (f'<div class="q essay"><div class="qh"><span class="qn">{e["no"]}</span>'
             f'<span class="qtag">{e["type"]}</span><span class="qsrc">{e["src"]}</span></div>'
-            f'<div class="stem">{e["stem"]}</div><div class="alines"><div>시행 :</div><div>효과 :</div></div></div>')
+            f'<div class="stem">{e["stem"]}</div><div class="alines">{lines}</div></div>')
 
 
-def essay_expl_html():
-    e = ESSAY
+def essay_expl_html(e=None):
+    e = e or ESSAY
     pts = "".join(f'<li>{p}</li>' for p in e["points"])
     return (f'<div class="ex"><div class="exh"><span class="exn">{e["no"]}</span><span class="ext">{e["type"]}</span>'
             f'<span class="exa">예시 답안</span></div><div class="why"><p class="model">{e["model"]}</p></div>'
             f'<div class="wrong"><span class="tag t-no">채점 요소</span><ul class="pts">{pts}</ul></div></div>')
 
 
-def answers_html():
-    return ("".join(f'<span class="ans"><b>{q["no"]}</b> {CIRC[q["answer"]-1]}</span>' for q in QUESTIONS)
-            + f'<span class="ans"><b>{ESSAY["no"]}</b> 서술형</span>')
+def answers_html(qs=None, essay=None):
+    qs, essay = qs or QUESTIONS, essay or ESSAY
+    return ("".join(f'<span class="ans"><b>{q["no"]}</b> {CIRC[q["answer"]-1]}</span>' for q in qs)
+            + f'<span class="ans"><b>{essay["no"]}</b> 서술형</span>')
 
 
-def expl_html(i):
-    q, e = QUESTIONS[i], EXPL[i]
+def expl_html(i, qs=None, ex=None):
+    q, e = (qs or QUESTIONS)[i], (ex or EXPL)[i]
     ans = q["answer"]
     choice = q["choices"][ans - 1]
     if e.get("strike"):
@@ -250,11 +252,11 @@ CSS_A = """
 """
 
 
-def page_a(kind, body, pn, rl):
+def page_a(kind, body, pn, rl, book=BOOK):
     return (f'<section class="page {kind}"><div class="run"><span class="rl">{rl}</span>'
             f'<span class="rr">RICH ACADEMY<i>이재규T</i></span></div>'
             f'<div class="body">{body}</div>'
-            f'<div class="foot"><span>{BOOK}</span><span class="pn">{pn}</span></div></section>')
+            f'<div class="foot"><span>{book}</span><span class="pn">{pn}</span></div></section>')
 
 
 def cover_a():
@@ -418,11 +420,11 @@ CSS_B = """
 """
 
 
-def page_b(kind, body, pn, unit, title, tab="현대시"):
+def page_b(kind, body, pn, unit, title, tab="현대시", book=BOOK):
     return (f'<section class="page {kind}"><div class="band"><span class="bu">{unit}</span><span class="bt">{title}</span>'
             f'<span class="bw">RICH ACADEMY<i>이재규T</i></span></div>'
             f'<div class="tab">{tab}</div><div class="body">{body}</div>'
-            f'<div class="foot"><span class="pn">{pn}</span><span>{BOOK}</span><span class="fl"></span></div></section>')
+            f'<div class="foot"><span class="pn">{pn}</span><span>{book}</span><span class="fl"></span></div></section>')
 
 
 def cover_b():
@@ -577,11 +579,11 @@ CSS_C = """
 """
 
 
-def page_c(kind, body, wing, pn, rl):
+def page_c(kind, body, wing, pn, rl, book=BOOK):
     return (f'<section class="page {kind}"><div class="wingbg"></div><div class="run"><span class="rl">{rl}</span>'
             f'<span class="rline"></span><span class="rr">RICH ACADEMY<i>이재규T</i></span></div>'
             f'<div class="body">{body}</div>{wing}'
-            f'<div class="foot"><span>{BOOK}</span><span class="pn">{pn}</span></div></section>')
+            f'<div class="foot"><span>{book}</span><span class="pn">{pn}</span></div></section>')
 
 
 def cover_c():
@@ -640,7 +642,7 @@ def build_c():
 
 
 def fix_text(h):
-    h = re.sub(r'([①-⑤])', r'<span class="cn">\1</span>', h)
+    h = re.sub(r'([①-⑤㉠-㉻])', r'<span class="cn">\1</span>', h)
     return h.replace('&lt;보기&gt;', '<span class="nw">&lt;보기&gt;</span>')
 
 

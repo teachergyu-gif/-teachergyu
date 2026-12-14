@@ -12,6 +12,7 @@ common = [
  ("꼬리말", "쪽 번호 + 교재 이름 / 단원 위치"),
 ]
 drafts = [
+ ("v1", "기존 디자인", "요약 자료(HTML) + 문제 은행 한글 양식 2단 + ALL AROUND KOREAN 개념 표지.", "지금 쓰는 틀이라 바로 만들 수 있고, 문제지가 실제 시험지와 같은 모양.", "정리 쪽과 문제·해설 쪽의 틀이 달라 한 권으로 묶으면 통일감이 약함. 유형 꼬리표·근거 인용·매력 오답이 없음."),
  ("A", "에디토리얼", "명조 제목 · 가는 남색 선 · 넓은 여백. 색은 거의 쓰지 않고 베이지는 번호·작은 꼬리표에만.", "책처럼 차분하고 고급스러움. v1 요약 자료의 느낌을 가장 많이 이어받음.", "강조가 약해 학생이 훑어볼 때 눈에 덜 띔."),
  ("B", "네이비 블록", "고딕 · 쪽 위 남색 띠 · 바깥 옆 베이지 단원 꼬리표 · 남색 번호 칸 · 남색 흐름 화살표.", "구획이 분명하고 찾기 쉬움. 학원 교재다운 힘 있는 인상.", "남색 면이 많아 인쇄 잉크가 많이 들고 다소 무거움."),
  ("C", "베이지 노트 + 날개", "고딕 · 바깥 52mm 베이지 날개(어휘·개념·빠른 정답) · 둥근 모서리 · 테두리 숫자.", "본문은 시원하고 보조 정보는 날개에 모임. 부드럽고 친근함.", "본문 폭이 좁아져 쪽 수가 늘 수 있음."),
@@ -32,11 +33,12 @@ th{width:34mm;text-align:left;color:var(--gold);padding:1.6mm 0;border-bottom:.5
 td{padding:1.6mm 0;border-bottom:.5px solid var(--line)}
 .no{font-size:8.4pt;color:var(--muted);margin:0 0 7mm}
 .no b{color:#B4473F}
-.dcs{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
-.dc{border:1px solid var(--line);padding:3.5mm;font-size:8.4pt;line-height:1.55}
+.dcs{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.dc{border:1px solid var(--line);padding:3mm;font-size:8pt;line-height:1.5}
+.dc:first-child{background:#F5F6F8}
 .dh{font-weight:800;color:var(--navy);font-size:10.5pt;display:flex;align-items:center;gap:2mm;margin-bottom:1.5mm}
-.dh span{background:var(--navy);color:#fff;width:6mm;height:6mm;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}
-.dc p{margin:0 0 2mm;min-height:20mm}
+.dh span{background:var(--navy);color:#fff;min-width:6mm;padding:0 1mm;height:6mm;display:inline-flex;align-items:center;justify-content:center;font-size:9pt}
+.dc p{margin:0 0 2mm;min-height:24mm}
 .pm{margin-top:1.2mm}.pm b{display:block;color:var(--gold);font-size:7.6pt}
 .how{margin-top:7mm;background:var(--bxl);padding:4mm 5mm;font-size:8.8pt}
 .how b{color:var(--navy)}
@@ -44,14 +46,14 @@ td{padding:1.6mm 0;border-bottom:.5px solid var(--line)}
 html = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>v2 시안 안내</title><style>{FONTS}{BASE}{css}</style></head><body>
 <section class="page"><div class="pg">
 <div class="top"><img src="../../logo_navy.png"><span>교재 디자인 v2 시안<i>이재규T</i></span></div>
-<h1>새 교재 디자인 시안 A · B · C</h1>
-<div class="sub">같은 내용(김소월 「진달래꽃」)을 세 가지 디자인으로 조판 — 표지 · 작품 정리 · 실전 문제 · 정답과 해설 각 4쪽</div>
+<h1>교재 디자인 비교 — 기존 v1 · 시안 A · B · C</h1>
+<div class="sub">같은 내용을 네 가지 디자인으로 조판 — 문학: 김소월 「진달래꽃」(표지 · 작품 정리 · 실전 문제 · 해설) / 비문학: 자체 제작 지문 「공공재와 무임승차」(지문 분석 · 실전 문제 · 해설)</div>
 <h2>참고 샘플 6종에서 뽑은 공통 구성</h2>
 <table>{rows}</table>
 <p class="no"><b>따르지 않은 점</b> 여러 색 섞기 · 캐릭터·둥근 장식 · 빽빽한 배치 · 근거 없는 정답률 표시. 색은 남색 #29334A + 베이지 #BDA895만 사용.</p>
-<h2>세 시안의 차이</h2>
+<h2>네 디자인의 차이</h2>
 <div class="dcs">{cards}</div>
-<div class="how"><b>고르는 방법</b> — 마음에 드는 시안 하나를 고르거나, '표지는 B, 본문은 C'처럼 섞어서 말씀해 주세요. 확정 전까지 기본 디자인은 기존(v1)입니다.</div>
+<div class="how"><b>고르는 방법</b> — 마음에 드는 시안 하나를 고르거나, '표지는 B, 본문은 C'처럼 섞어서 말씀해 주세요. 다음 쪽부터 쪽 종류별 나란히 비교, 『전체쪽』 파일에 실제 크기 쪽이 있습니다. 확정 전까지 기본 디자인은 기존(v1)입니다.</div>
 </div></section></body></html>"""
 open(os.path.join(H, "안내.html"), "w", encoding="utf-8").write(html)
 print("ok")
