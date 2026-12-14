@@ -710,11 +710,11 @@ window.__balance = () => {
   }
   return n;
 };
-// 해설 쪽: 아래 여백이 많이 남으면, 남는 여백의 절반까지 해설 사이 간격으로 나눠 쓴다
+// 해설·문제 쪽: 아래 여백이 많이 남으면, 남는 여백의 절반까지 해설 사이 간격으로 나눠 쓴다
 window.__spread = () => {
   const mm = 96 / 25.4, out = [];
-  for (const pg of document.querySelectorAll('.xpage')) {
-    const body = pg.querySelector('.body'), exs = [...pg.querySelectorAll('.ex')];
+  for (const pg of document.querySelectorAll('.xpage, .qpage')) {
+    const body = pg.querySelector('.body'), exs = [...pg.querySelectorAll(pg.classList.contains('xpage') ? '.ex' : '.q')];
     if (!body || exs.length < 2) continue;
     const limit = body.getBoundingClientRect().bottom;
     const bottom = () => Math.max(...exs.map(e => e.getBoundingClientRect().bottom));
