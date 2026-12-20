@@ -121,7 +121,7 @@ def parse_a(path):
 QS = parse_q(f'{H}/q.txt'); add_ctab(f'{H}/q.txt', QS)
 for q in QS:   # 발문 끝 [3점] → 배점
     m = re.search(r'\s*\[(\d)점\]$', q['stem'])
-    if m: q['stem'] = q['stem'][:m.start()]; q['points'] = m.group(1)
+    if m: q['stem'] = q['stem'][:m.start()]   # 배점은 넣지 않음(사용자 지정)
 EX = parse_a(f'{H}/a.txt')
 assert [e['no'] for e in EX] == [q['no'] for q in QS], 'answers mismatch'
 byno = {q['no']: q for q in QS}
