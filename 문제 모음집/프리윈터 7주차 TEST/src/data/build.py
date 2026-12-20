@@ -29,6 +29,7 @@ def tbl(rows, cls='in', left=True):
 
 
 TABLES = {
+    'HB': '<div class="bimg"><img src="img/heungbu.png"></div>',   # 22번 <보기> 도식(원본 시험지의 그림)
     'FALL': tbl([['물체', '중력', '부력', '특징'], ['A', '0.5N', '0.1N', '-'], ['B', '0.5N', '0.3N', 'A와 질량은 같지만 부피가 훨씬 큼'],
                  ['C', '2N', '0.1N', '낙하 방향에서 본 단면적이 크고 빠르게 떨어짐']], left=False),
     'STR': tbl([['', '압축 강도', '인장 강도'], ['X', '30', '3'], ['Y', '250', '250']], left=False),

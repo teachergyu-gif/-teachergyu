@@ -15,3 +15,13 @@
 .ln.fig img{width:72%}
 .figcap{font-size:10pt;margin-top:.5mm}
 .chg3{display:grid;grid-template-columns:repeat(3,1fr)}
+/* 프리윈터 7주차 TEST */
+.ln.pr.qt{margin-left:1.2em}
+.ln.hs{display:flex;justify-content:space-between;gap:3mm}
+.ln.hs .hh{flex:none;letter-spacing:.08em}
+.bogi .bl.bpi{text-indent:1em}
+.bogi .bimg{text-align:center;margin:2mm 0 .5mm}
+.bogi .bimg img{width:96%}
+.bogi .bl.bs{padding-left:1em}
+.bogi .bl.bgap{height:3mm}
+.bx2 > div:last-child{flex:1;min-width:0}

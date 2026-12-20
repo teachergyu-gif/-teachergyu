@@ -16,7 +16,7 @@ except ImportError:
     KEEP_Q = set()
 
 CIRC = '①②③④⑤'
-HEAD = os.environ.get('HEAD', '국제고 2학년 실전모의고사 3회')
+HEAD = os.environ.get('HEAD', '프리윈터 7주차 TEST')
 MODE = os.environ.get('MODE', '')   # q: 문제지, a: 해설지(맨 끝에 빠른 정답), 빈칸: 합본
 # (묶음 이름, '작가, 「작품」 단계', 데이터 폴더) — 난이도별 20문항(select.py가 만든 L1~L3), 탄궁가(TG, 해설 없음)
 WORKS = [('흰 바람벽 기본', '백석, ｢흰 바람벽이 있어｣ 기본', ['L1']),
@@ -43,6 +43,7 @@ def esc(s):
         return '<span class="nb">' + t + '</span>'
     s = re.sub(r'[^\s<>\u200b]*(?:<span class="hj">[^<]*</span>[^\s<>\u200b]*)+', nb, s)   # \u200b(줄 바꿀 수 있는 자리)에서는 묶지 않음
     s = re.sub(r'&lt;보기 ?\d?&gt;', lambda m: '<span class="nb">' + m.group(0) + '</span>', s)   # ‘<보기2>’가 줄 끝에서 갈라지지 않게
+    s = re.sub(r'(?<=\S)\*', '\u2060*', s)   # 주석 표시 *가 앞말과 떨어져 줄 첫머리로 가지 않게
     return s.replace('&lt;box&gt;', '<span class="bx">').replace('&lt;/box&gt;', '</span>')
 
 
@@ -82,7 +83,14 @@ def passage(s, rng=''):
                     continue
                 l = mt.group(2)
             fi = ' fi' if ('흰 바람벽이 있어' in (w.get('author') or '') or '좁다란 방의 흰 바람' in re.sub(r'<[^>]+>|[㉠-㉭ⓐ-ⓩ]\s?', '', w['lines'])) else ''   # 「흰 바람벽이 있어」: 행 첫머리를 들여 써서 새 행과 이어지는 줄을 구별
-            cell = '<div class="ln sp"></div>' if l.strip() == '' else f'<div class="ln{pr if l.strip() != "(중략)" else " pr nd"}{fi}">{hbr(esc(l))}</div>'
+            ex = ''
+            if l.startswith('@Q '): l, ex = l[3:], ' qt'      # 글 속 인용 단락(건우의 글 등): 왼쪽을 들여 씀
+            elif l.startswith('@0 '): l, ex = l[3:], ' cont'  # 첫 줄 들여쓰기 없는 단락([중간 줄거리] 등)
+            body = hbr(esc(l))
+            if ' || ' in l:   # 한시: 번역은 왼쪽, 원문은 오른쪽
+                a, b = l.split(' || ', 1)
+                body = f'<span class="hk">{hbr(esc(a))}</span><span class="hh">{esc(b)}</span>'; ex += ' hs'
+            cell = '<div class="ln sp"></div>' if l.strip() == '' else f'<div class="ln{pr if l.strip() != "(중략)" else " pr nd"}{fi}{ex}">{body}</div>'
             if re.fullmatch(r'\s*[.…·]*\s*[<〈(（\[]\s*중\s*략\s*[>〉)）\]]\s*[.…·]*\s*', l):   # (중략)·<중략>: 가운데 정렬
                 cell = f'<div class="ln mid">{esc(l.strip())}</div>'
             if re.fullmatch(r'\s*[<〈(（]\s*제?\s*\d+\s*(?:수|장|연|곡)\s*[>〉)）]\s*', l):   # <1수>, <제19수> 같은 수 표시: 오른쪽 정렬
@@ -111,7 +119,7 @@ def bogi(b):
     if b.get('html') and b.get('title') == '':   # 테두리 없는 표(자음 체계표 등): 그대로
         return f'<div class="qtbl">{b["html"]}</div>'
     if b.get('html'):   # 도식(관계도 등): 미리 짠 html
-        return f'<div class="bogi"><div class="bt"><span>{esc(b.get("title") or "<보기>")}</span></div>{b["html"]}</div>'
+        return f'<div class="bogi"><div class="bt"><span>{esc(b.get("title") or "<보기>")}</span></div>{b["html"].replace('src="img/', f'src="file://{J}/img/')}</div>'
     if b.get('grid'):   # 인물 관계 도식: 칸마다 가운데 정렬
         t = f'<div class="bt"><span>{esc(b.get("title") or "<보기>")}</span></div>'
         cells = ''.join(f'<div class="gc">{esc(c)}</div>' for r in b['grid'] for c in r)
@@ -150,24 +158,29 @@ def bogi(b):
         keep = lambda h: re.sub(r'\(\s*[\u3000 ]+\s*\)', lambda m: '<span class="nb">' + m.group(0) + '</span>', h)   # 빈칸 ( )이 줄 끝에서 갈라지지 않게
         body = ''.join(f'<div class="bl bi cj"><span class="no">({k})</span> {keep(hbr(esc(t)))}</div>' for k, t in enumerate(items, 1))
         return f'<div class="bogi cond"><div class="bt"><span>{esc(title)}</span></div>{body}</div>'
-    ITEM = re.compile(r'^([ㄱ-ㅎ]\.|[㉠-㉭]|[ⓐ-ⓩ]|\(\S\))')
+    ITEM = re.compile(r'^([ㄱ-ㅎ]\.|[가-하]\. |[㉠-㉭]|[ⓐ-ⓩ]|\(\S\))')
     def kind(x):
         if re.match(r'^[—―]\s', x): return ' bau'   # ‘— 훈민정음 제자해’ 같은 출전 줄: 오른쪽 맞춤
         if re.match(r'^[-―—]\s*\S', x) and re.search(r'[「『｢<]|, ', x): return ' bau'     # 작가 줄(‘- 백석, 「…」’): 오른쪽 맞춤
         if re.match(r'^[-―—]\s*\S', x): return ' bi'      # ‘- …할 것.’ 같은 조건 항목: 왼쪽 맞춤·내어쓰기
         if re.match(r'^\*', x): return ' bnote'       # 주석: 작은 글씨
+        if x.startswith('\u3000'): return ' bpi'      # 여러 문단 <보기>: 문단 첫 줄 들여쓰기
         return ' bi' if ITEM.match(x) else ''
     def line(x):
         if not x.strip():
             return '<div class="bl">&nbsp;</div>'
-        m = re.match(r'^([가-힣](?: ?[가-힣]){0,5}) ?:\s*(.*)$', x)   # ‘학 생: …’, ‘교사 : …’ 같은 대사: 이름 뒤로 내어쓰기
+        if x.strip() == '@G':   # 장면 사이 빈 줄
+            return '<div class="bl bgap"></div>'
+        if x.startswith('@S '):   # 왼쪽을 들여 쓴 줄(‘A : 60℃에서의 …’)
+            return '<div class="bl bs">' + hbr(esc(x[3:])) + '</div>'
+        m = re.match(r'^([가-힣](?: ?[가-힣]){0,5}(?:\([가-힣 ]+\))?) ?:\s*(.*)$', x)   # ‘학 생: …’, ‘교사 : …’ 같은 대사: 이름 뒤로 내어쓰기
         if m:
             body, lab = m.group(2), ''
             k = re.match(r'^(.*?)\s*[…‥.·]+\s*([ㄱ-ㅎ])$', body)   # 끝의 ‘……… ㄱ’ 표지: 점선은 빼고 오른쪽 끝에 따로
             if k:
                 body, lab = k.group(1), f'<span class="slab">{k.group(2)}</span>'
             return f'<div class="bl bsp"><span class="spk">{esc(m.group(1))} :</span><span class="spt">{hbr(esc(body))}</span>{lab}</div>'
-        return '<div class="bl' + kind(x) + '">' + hbr(esc(x)) + '</div>'
+        return '<div class="bl' + kind(x) + '">' + hbr(esc(x.lstrip('\u3000'))) + '</div>'
     body = ''.join(line(x) for x in b['text'].split('\n'))
     t = f'<div class="bt"><span>{esc(title)}</span></div>' if title else ''
     return f'<div class="bogi">{t}{body}</div>'
@@ -195,7 +208,7 @@ def question(n, q, key=None):
             hd = f'<div class="chh">{esc(m.group(1))}</div>'; t = t[m.end():]
         return hd + f'<div class="ch"><span class="c">{CIRC[i]}</span>{chtext(t)}</div>'
     ch = q['ctab'] if q.get('ctab') else ''.join(one(i, t) for i, t in enumerate(q.get('choices') or []))
-    if not q.get('ctab') and q.get('choices') and max(len(re.sub(r'<[^>]+>', '', t)) for t in q['choices']) <= 12:
+    if not q.get('ctab') and q.get('choices') and max(len(re.sub(r'<[^>]+>', '', t)) for t in q['choices']) <= 12 and not any(re.search(r'[\u3400-\u9fff]', t) for t in q['choices']):
         ch = f'<div class="chg3">{ch}</div>'   # 짧은 선지(‘ⓐ: 늘어난다는’ 등): 한 줄에 셋씩
     ans = '' if q.get('choices') else f'<div class="ans" style="height:{ANSWER_LINES * 1.75 * 11.2}pt"></div>'
     close = ' data-close="1"' if key in CLOSE else ''
