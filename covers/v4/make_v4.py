@@ -310,7 +310,7 @@ def h8(T):
     css = f"""
 .cv{{background:#fff}} .full{{position:absolute;inset:0;width:210mm;height:297mm}}
 .strip{{position:absolute;right:14mm;top:0;bottom:0;width:10mm;background:{lav}}}
-.vt{{position:absolute;right:14mm;width:10mm;top:112mm;writing-mode:vertical-rl;font:700 8pt/10mm '{body_f}';color:#fff;letter-spacing:.08em}}
+.vt{{position:absolute;right:14mm;width:10mm;top:112mm;writing-mode:vertical-rl;text-orientation:upright;font:700 8pt/10mm '{body_f}';color:#fff;letter-spacing:.08em}}
 .vt b{{background:{yel};color:#4A3F73;padding:1.2mm .6mm;font-weight:700}}
 .vt span{{letter-spacing:.32em;margin-top:8mm;display:inline-block}}
 .cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
