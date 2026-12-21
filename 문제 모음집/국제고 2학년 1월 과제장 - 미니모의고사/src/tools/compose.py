@@ -17,8 +17,9 @@ QNX = (52.4, 403.1)          # 문항 번호 왼쪽 끝(원본 월간지)
 TOP1, TOP, BOT = 190.0, 96.0, 1041.0
 HLINE_Y, DIV_X, DIV_Y1, LW = 85.08, 385.56, 1041.72, 0.96   # 원본 머리 가로줄·가운데 세로줄
 LABEL_GAP = 16.0
-FORCE_BREAK = {(2, 3)}   # (회, 문항): 이 문항 앞에서 다음 단으로(사용자 요청: 2회차 3번을 4번과 같은 단에)     # 회차 띠와 첫 지문 사이(한 줄 정도, 늘이지 않음)
+FORCE_BREAK = {(2, 3), (8, 3), (10, 3), (13, 3)}   # (회, 문항): 이 문항 앞에서 다음 단으로(사용자 요청: 2회차 3번을 4번과 같은 단에)     # 회차 띠와 첫 지문 사이(한 줄 정도, 늘이지 않음)
 GAP_Q, GAP_SET = 24.0, 30.0
+FS_NUM, NUM_SP = 12.14, 3.4      # 문항 번호 글자 크기(모두 같게), 번호 뒤 띄어쓰기
 FONT_NUM = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
 FONT_HD = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumGothicExtraBold.ttf')
 FONT_T = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumMyeongjoBold.ttf')
@@ -43,17 +44,19 @@ class Composer:
     """그리기를 단마다 모아 두었다가 단을 닫을 때 남는 공간을 문항 사이 간격에 나눠 그린다"""
     def __init__(self):
         self.out = fitz.open(); self.page = None; self.col = 1; self.y = 0; self.top = TOP
-        self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP
+        self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP; self.gsum = 0.0
         self.after_label = False
     def flush(self, cap=CAP):
         if self.page is None: return
         slack = BOT - self.y
-        e = min(cap, slack / self.nstretch) if self.nstretch and slack > 0 else 0.0
+        # 남는 공간: 문항 사이 간격과 단 아래 여백이 같아지게(간격 = 기본 간격 + e, 아래 = slack - n*e)
+        n = self.nstretch
+        e = max(0.0, (slack - self.gsum / n) / (n + 1)) if n else 0.0
         for seg, fn in self.ops: fn(self.page, seg * e)
-        self.ops = []; self.seg = 0; self.nstretch = 0
+        self.ops = []; self.seg = 0; self.nstretch = 0; self.gsum = 0.0
     def op(self, fn): self.ops.append((self.seg, fn))
     def gap(self, g):
-        self.y += g; self.seg += 1; self.nstretch += 1
+        self.y += g; self.seg += 1; self.nstretch += 1; self.gsum += g
     def new_page(self, first=False, title=None, cap=CAP):
         self.flush(cap)
         p = self.out.new_page(width=W, height=H)
@@ -127,6 +130,51 @@ class Composer:
                 page.show_pdf_page(r + (0, dy, 0, dy), doc, pg, clip=clip, erase=e, keep_proportion=kp))
         self.y = y0 + (yb - ya) * sc
         return (lambda x, y, ox0=ox0, sx0=sx0, y0=y0, sc=sc: (ox0 + (x - sx0) * sc, y0 + (y - ya) * sc))
+    def place_x(self, book, s, ya, yb, xa, xb, out_x, fx, gs):
+        """원본 [xa,xb]×[ya,yb] 를 출력 x=out_x 에(가로 fx배)"""
+        sc = gs if book == 'G' else 1.0
+        y0 = self.y
+        r = fitz.Rect(out_x, y0, out_x + (xb - xa) * fx * sc, y0 + (yb - ya) * sc)
+        clip = fitz.Rect(xa, ya, xb, yb); doc = DOCS[book]; pg = s['pg'] - 1
+        self.op(lambda page, dy, r=r, clip=clip, doc=doc, pg=pg:
+                page.show_pdf_page(r + (0, dy, 0, dy), doc, pg, clip=clip, keep_proportion=False))
+        self.y = y0 + (yb - ya) * sc
+    def place_stem(self, book, s, u, lay, n, gs):
+        """문항 번호는 단마다 같은 자리(QNX)·같은 크기, 발문은 번호 뒤 한 칸에 붙여(둘째 줄부터는 첫 글자 아래)"""
+        import frames
+        sc = gs if book == 'G' else 1.0
+        if book == 'G':
+            sx0, sx1 = GX[s['col']]; Rsrc = stem.gright(s)
+            off = (47.8 - GX[0][0]) if s['col'] == 0 else (291.1 - GX[1][0])
+            ox0 = QNX[self.col] - off * gs
+        else:
+            sx0, sx1 = SRCX[book][s['col']]; Rsrc = RIGHT[book][s['col']]; ox0 = OUTX[self.col][0]
+        out = lambda x: ox0 + (x - sx0) * sc
+        outR = out(Rsrc)
+        t = f'{n}.'; w = FONT_NUM.text_length(t, FS_NUM); qx = QNX[self.col]
+        ny0, ny1 = lay['yl']
+        vs = [r.x0 for r, wd, tp in frames.drawings(DOCS[book], s['pg']) if (r.width < 1.5 or tp == 's') and 4 < r.height < 40
+              and r.y0 < ny1 and r.y1 > ny0 and lay['nx'] + 3 < r.x0 < lay['tx'] + 1]
+        anchor = min(vs) if vs else lay['tx']
+        new_a = qx + w + NUM_SP + (1.0 if vs else 0.0)          # 출력에서 발문(또는 상자) 시작
+        new_tx = new_a + (lay['tx'] - anchor) * sc
+        ya, yb = lay['first']; xa = lay['xn1'] + 0.6
+        ytop = self.y
+        self.place_x(book, s, ya, yb, xa, sx1, new_a - (anchor - xa) * sc, 1.0, gs)
+        bl = ytop + (lay['base'] - ya) * sc
+        def fn(page, dy):
+            tw = fitz.TextWriter(page.rect); tw.append((qx, bl + dy), t, font=FONT_NUM, fontsize=FS_NUM); tw.write_text(page)
+        self.op(fn)
+        last = yb
+        for ca, cb, x0, x1 in lay['conts']:
+            wid = (x1 - x0) * sc
+            fx = 1.0 if new_tx + wid <= outR + 0.3 else (outR - new_tx) / wid
+            if fx < 1: HANG_LOG.append((book, u['label']['t'][:20], round(fx, 3)))
+            xb = sx1 if fx == 1.0 else x1 + 1.0
+            self.place_x(book, s, ca, cb, x0 - 1.5, xb, new_tx - 1.5 * sc * fx, fx, gs)
+            last = cb
+        if s['y1'] > last + 0.1:
+            self.place(book, s, last, s['y1'], gs)
     @staticmethod
     def num_erase(lab):
         """원본 문항 번호(숫자와 점) 글자만 지울 영역(원본 좌표): 글자 가운데끼리만 덮어 옆 글자(㉠ 등)·상자 선은 건드리지 않음"""
@@ -155,7 +203,7 @@ class Composer:
         a = tr(x0, y0); b = tr(x1, y1); bl = tr(x0, base)[1]
         # 새 번호: 발문 첫 글자 앞에 띄어쓰기 한 칸 정도만 두고 오른쪽 맞춤(원본 번호 크기)
         szs = sorted(c[2] for c in cs if c[0].isdigit()) or [11.87]
-        fs = szs[len(szs) // 2] * scale
+        fs = FS_NUM
         tx = min((c[1][0] for c in pre[k:] if c[0].strip()), default=x1 + 5)
         right = tr(tx, 0)[0] - 0.34 * fs
         if st is not None:   # 발문 첫머리가 네모 상자면 상자 왼쪽 선과 띄움
@@ -192,22 +240,16 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
         else:
             C.gap(gap)
     if u['kind'] != 'passage':
-        hg = stem.hang(book, u) if n is not None else None
+        lay = stem.layout(book, u) if n is not None else None
         for si, s in enumerate(strips):
             h = (s['y1'] - s['y0']) * scale
             if C.free() < h - 0.5 and C.y > C.top + 1: C.next_col()
-            if si == 0 and n is not None:
+            if si == 0 and n is not None and lay:
+                C.place_stem(book, s, u, lay, n, gs)
+            elif si == 0 and n is not None:
+                NOLAY.append((book, u['label']['t'][:20]))
                 er = C.num_erase(u['label'])
-                if hg:
-                    ya, yb, nx, dx, bx1 = hg
-                    R = RIGHT[book][s['col']] if book != 'G' else stem.gright(s)
-                    fx = 1.0 if bx1 + dx <= R + 0.3 else (R - nx - dx) / (bx1 - nx)
-                    tr = C.place(book, s, s['y0'], ya, gs, erase=er)
-                    C.place(book, s, ya, yb, gs, hx=(nx, dx, fx, R))
-                    C.place(book, s, yb, s['y1'], gs)
-                    HANG_LOG.append((book, u['label']['t'][:20], round(dx, 1), round(fx, 3)))
-                else:
-                    tr = C.place(book, s, s['y0'], s['y1'], gs, erase=er)
+                tr = C.place(book, s, s['y0'], s['y1'], gs, erase=er)
                 C.relabel_q(tr, u['label'], n, scale, book, s)
             else:
                 C.place(book, s, s['y0'], s['y1'], gs)
@@ -218,36 +260,119 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
     if key:
         blocks = fit_passage(C, book, key, u, blocks)
     first = True
-    for bl in blocks:
+    FT = FrameTrack(C, book)
+    def nc():
+        FT.close(more=True); C.next_col(); FT.open()
+    FT.open(first=True)
+    for bi, bl in enumerate(blocks):
         if bl[0] == 'line':
             h, fn = bl[1], bl[2]
-            if C.free() < h - 0.5: C.next_col()
+            if C.free() < h - 0.5: nc()
             ox = OUTX[C.col][0]; y0 = C.y
             C.op(lambda page, dy, fn=fn, ox=ox, y0=y0, h=h: fn(page, ox, y0 + dy, h))
+            for xr in (bl[3] if len(bl) > 3 else []): FT.seg(ox + xr, y0, y0 + h)
             C.y += h
             continue
         _, s, ya, yend = bl
         while True:
             free = C.free()
             er = C.head_erase(u['label']) if first and head else ()
-            if yend - ya <= free + 0.5:
+            # 지문 끝 한 줄(각주 등)만 넘어가면 아래 여백을 조금 써서 같은 단에 둔다
+            orphan = bi == len(blocks) - 1 and 0 < yend - ya - free <= 22 and C.y > C.top + 1
+            if yend - ya <= free + 0.5 or orphan:
+                if orphan: FIT_LOG.append((key, 'orphan', round(yend - ya - free, 1)))
                 PIECES.append((len(C.out), C.col, C.y, C.y + yend - ya, book, s['pg'], s['col'], ya, yend))
                 tr = C.place(book, s, ya, yend, erase=er)
+                FT.raw(s, ya, yend, tr)
                 if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u))
                 first = False
                 break
-            cand = [c for c in s['cuts'] if c > ya + 12 and c - ya <= free and c < yend - 5]
+            cand = [c for c in set(s['cuts']) | line_cuts(book, s) if c > ya + 12 and c - ya <= free and c < yend - 5]
             if not cand:
                 if C.y > C.top + 1:
-                    C.next_col(); continue
+                    nc(); continue
                 raise RuntimeError('cannot split')
             c = max(cand)
             PIECES.append((len(C.out), C.col, C.y, C.y + c - ya, book, s['pg'], s['col'], ya, c))
             tr = C.place(book, s, ya, c, erase=er)
+            FT.raw(s, ya, c, tr)
             if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u))
             first = False
-            C.next_col(); ya = c
+            nc(); ya = c
+    FT.close(more=False)
+
+_lc = {}
+def line_cuts(book, s):
+    """조각 안 글줄 사이(줄 간격이 보통인 곳)의 가운데: 지문을 단 끝에서 나눌 수 있는 자리"""
+    k = (book, s['pg'], s['col'], s['y0'], s['y1'])
+    if k not in _lc:
+        import plines
+        ls = sorted(plines.lines(book, s), key=lambda l: l['y0'])
+        _lc[k] = {round((a['y1'] + b['y0']) / 2, 2) for a, b in zip(ls, ls[1:]) if 0 < b['y0'] - a['y1'] < 10}
+    return _lc[k]
+
+class FrameTrack:
+    """지문 상자 세로 테두리 잇기: 단마다 놓인 조각의 테두리 토막을 모아, 조각 이음매와 단 위/아래의 끊긴 곳을 채움"""
+    def __init__(self, C, book):
+        self.C = C; self.book = book; self.firstcol = True
+    def open(self, first=False):
+        self.top = self.C.y; self.segs = []; self.firstcol = first
+    def seg(self, x, y0, y1, rt=False, rb=False):
+        self.segs.append((x, y0, y1, rt, rb))
+    def raw(self, s, ya, yb, tr):
+        import frames
+        X = ((40, 384), (388, 735))[s['col']]
+        bs = frames.boxes(DOCS[self.book], s, X)
+        if not any(min(b['y1'], yb) - max(b['y0'], ya) >= 2 for b in bs):
+            bs = self._fallback(s, ya, yb, X)
+        for b in bs:
+            a0, a1 = max(b['y0'], ya), min(b['y1'], yb)
+            if a1 - a0 < 2: continue
+            rt = b['top'] and b['y0'] >= ya - 0.5; rb = b['bot'] and b['y1'] <= yb + 0.5
+            for x in (b['x0'], b['x1']):
+                self.seg(tr(x, 0)[0], tr(0, a0)[1], tr(0, a1)[1], rt, rb)
+    def _fallback(self, s, ya, yb, X):
+        # 짧은 조각: 조각과 겹치는 세로 테두리(길이 무관)를 왼쪽/오른쪽 한 쌍으로 찾는다
+        import frames
+        D = frames.drawings(DOCS[self.book], s['pg'])
+        V = [r for r, w, t in D if r.width < 1 and r.height > 3 and r.y0 < yb - 1 and r.y1 > ya + 1]
+        L = [r for r in V if X[0] <= r.x0 <= X[0] + 30]; R = [r for r in V if X[1] - 30 <= r.x0 <= X[1]]
+        if not L or not R: return []
+        xl = min(round(r.x0, 1) for r in L); xr = max(round(r.x0, 1) for r in R)
+        sl = [r for r in L if abs(r.x0 - xl) < 0.3]; sr = [r for r in R if abs(r.x0 - xr) < 0.3]
+        y0 = max(min(r.y0 for r in sl), min(r.y0 for r in sr)); y1 = min(max(r.y1 for r in sl), max(r.y1 for r in sr))
+        if y1 - y0 < 2: return []
+        H = [r for r, w, t in D if r.height < 1 and r.width > 100 and r.x0 <= xl + 2 and r.x1 >= xr - 2]
+        top = any(abs(r.y0 - y0) < 2.5 for r in H); bot = any(abs(r.y0 - y1) < 2.5 for r in H)
+        return [dict(x0=xl, x1=xr, y0=y0, y1=y1, top=top, bot=bot)]
+    def close(self, more):
+        C = self.C; bot = C.y; top = self.top
+        if os.environ.get('FTDBG'): print('FT', len(C.out), C.col, round(top,1), round(bot,1), [tuple(round(v,1) if isinstance(v,float) else v for v in t) for t in self.segs])
+        cl = []
+        for sg in sorted(self.segs):
+            if cl and abs(sg[0] - cl[-1][0][0]) < 1.0: cl[-1].append(sg)
+            else: cl.append([sg])
+        fills = []
+        for g in cl:
+            if sum(b - a for _, a, b, _, _ in g) < 30: continue
+            g.sort(key=lambda t: t[1]); x = g[0][0]
+            runs = []
+            for _, a, b, rt, rb in g:
+                if runs and a <= runs[-1][1] + 0.6:
+                    if b >= runs[-1][1]: runs[-1][1] = b; runs[-1][3] = rb
+                else: runs.append([a, b, rt, rb])
+            for r0, r1 in zip(runs, runs[1:]):
+                if not r0[3] and not r1[2] and r1[0] - r0[1] < 120: fills.append((x, r0[1], r1[0]))
+            if not self.firstcol and not runs[0][2] and runs[0][0] - top > 0.5: fills.append((x, top, runs[0][0]))
+            if more and not runs[-1][3] and bot - runs[-1][1] > 0.5: fills.append((x, runs[-1][1], bot))
+        if fills:
+            FILL_LOG.append((len(C.out), C.col, [(round(x, 1), round(a, 1), round(b, 1)) for x, a, b in fills]))
+            def fn(page, dy, fills=fills):
+                for x, a, b in fills: page.draw_line((x, a + dy), (x, b + dy), color=(0, 0, 0), width=0.36)
+            C.op(fn)
+FILL_LOG = []
 HANG_LOG = []
+NOLAY = []
 PIECES = []
 FIT_LOG = []
 def _bh(blocks):
@@ -306,10 +431,9 @@ def g_order(C, keys):
             y += h
         return (cols, y)
     res = {}
-    for gs in (GS, 1.3):
+    for gs in (GS,):
         res[gs] = min((sim(p, gs), p) for p in itertools.permutations(keys))
-    if res[1.3][0][0] < res[GS][0][0]: return list(res[1.3][1]), 1.3
-    return list(res[GS][1]), GS
+    return list(res[GS][1]), GS     # 문법도 늘 같은 크기(1.4배)
 
 def build(only=None):
     C = Composer(); meta = []
@@ -349,4 +473,5 @@ if __name__ == '__main__':
     print('pages', len(C.out), [ (m['no'], m['pages']) for m in meta])
     json.dump(PIECES, open(sys.argv[1] + '.pieces.json', 'w'))
     print('fit', FIT_LOG)
-    print('hang', len(HANG_LOG), [h for h in HANG_LOG if h[3] < 1])
+    json.dump(FILL_LOG, open(sys.argv[1] + '.fill.json', 'w'))
+    print('hang', HANG_LOG, 'nolay', NOLAY)

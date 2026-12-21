@@ -55,6 +55,11 @@ def _match(col, x0, toks):
     for g in (2.8, 3.3, 2.4, 3.8):
         sg = _segments(col, x0, g)
         if len(sg) == len(toks): return sg
+    # 원본 글자층에서 띄어쓰기가 빠진 긴 어절(예: '이는어미를지켜…')이 있으면 잉크 빈칸을 믿음
+    sg = _segments(col, x0, 2.8)
+    if len(sg) > len(toks) and any(len(t) >= 9 for t in toks):
+        LOG.append(('inkspace', len(toks), len(sg), ' '.join(toks)[:40]))
+        return sg
     P = _segments(col, x0, 1.2)
     n, m = len(P), len(toks)
     if n < m: return None
@@ -241,7 +246,9 @@ def _decos(doc, l):
         elif r.height < 1.2 and r.width > 100 and l['bt'] - 0.5 <= r.y0 <= l['bb'] + 0.5:
             if _vis(doc, pg, r, True) > 0.6: hl.append((round(r.x0, 1), round(r.x1, 1), round(r.y0, 2), w or 0.36, c))
         elif 8 < r.height < 22 and r.y0 < l['y1'] and r.y1 > l['y0'] and r.width < 200 and r.x0 > l['x0'] - 4 and r.x1 < l['x1'] + 4:
-            if _vis(doc, pg, fitz.Rect(r.x0, r.y0, r.x0, r.y1)) > 0.6: box.append((fitz.Rect(r), w or 0.36, c))
+            if _vis(doc, pg, fitz.Rect(r.x0, r.y0, r.x0, r.y1)) > 0.6 and _vis(doc, pg, fitz.Rect(r.x0, r.y0, r.x1, r.y0), True) > 0.8 \
+                    and _vis(doc, pg, fitz.Rect(r.x0, r.y1, r.x1, r.y1), True) > 0.8 and _vis(doc, pg, fitz.Rect(r.x1, r.y0, r.x1, r.y1)) > 0.8:
+                box.append((fitz.Rect(r), w or 0.36, c))
     und = sorted(set(und)); hl = sorted(set(hl))
     bx = []; seen = set()
     for r, w, c in box:
@@ -284,6 +291,7 @@ def _reflow(book, key, doc, L, a, b, joins):
         info.append(dict(l=l, segs=segs, und=und, box=box, hl=hl, ge=ge, band=band, fr=_frame_x(doc, l)))
     g_in = statistics.median(gaps_in) if gaps_in else 1.0
     sp = statistics.median([g for g in gaps_sp if g < 9]) if gaps_sp else 6.0
+    if sp > 6.6: sp = 6.0      # 원본 문단이 양쪽 맞춤으로 넓게 벌어진 경우: 보통 띄어쓰기 기준으로
     # 낱말 목록(줄 바뀜에서 이어지는 것은 붙임)
     for k, d in enumerate(info):
         for m, (x0, x1) in enumerate(d['segs']):
@@ -307,7 +315,18 @@ def _reflow(book, key, doc, L, a, b, joins):
     out = None
     if (key, a) in SHRINK:
         out = attempt(len(lines) - SHRINK[(key, a)], [1 - 0.005 * i for i in range(13)], (0.8, 0.7, 0.6))
-    if out is None: out = attempt(len(lines), (1.0, 0.995, 0.99, 0.985), (0.8, 0.72))
+    if out is None:
+        # 줄 수가 같은 풀이 가운데, 띄어쓰기가 고른 것(조금 좁히는 것까지 포함해) 고름
+        cands = []
+        for fx in (1.0, 0.995, 0.99, 0.985):
+            for smin in (0.8, 0.72):
+                res = _fill(words, fx, sp * smin, R, first_ink, cont_ink, sp, len(lines))
+                if len(res) <= len(lines) and res[0] is not None:
+                    cands.append((_fill.cost + 3000 * (1 - fx), -fx, res, fx)); break
+            if cands and cands[-1][0] < 1: break
+        if cands:
+            nr = len(cands[0][2])     # 줄 수는 처음 풀이(좁히지 않은 것)와 같게
+            c = min((t for t in cands if len(t[2]) == nr), key=lambda t: (t[0], t[1])); out = (c[2], c[3])
     if out is None: out = (_fill(words, 1.0, sp * 0.8, R, first_ink, cont_ink), 1.0)
     rows, fx = out
     LOG.append((key, a, b, 'ok', len(lines), len(rows), round(fx, 3), round(sp, 2), round(g_in, 2)))
@@ -323,7 +342,8 @@ def _reflow(book, key, doc, L, a, b, joins):
         else:
             src = min(r_i, len(hs) - 2)
             h, off = (hs[src], offs[src]) if 0 < src < len(hs) - 1 else (body, statistics.median(offs))
-        blocks.append(('line', h, _drawer(book, doc, info, row, off, fx, g_in, r_i == n - 1, sp, r_i == 0)))
+        blocks.append(('line', h, _drawer(book, doc, info, row, off, fx, g_in, r_i == n - 1, sp, r_i == 0),
+                       [fxs - info[0]['l']['xr0'] for fxs, fw, fc in info[0]['fr']]))
     return blocks
 
 def _fill(words, fx, smin, R, first_ink, cont_ink, sp=None, maxl=None):
@@ -356,6 +376,7 @@ def _fill(words, fx, smin, R, first_ink, cont_ink, sp=None, maxl=None):
             for m in range(1, L + 1):
                 if best[i][m - 1] + c < best[j][m]: best[j][m] = best[i][m - 1] + c; prv[j][m] = i
     m = min(range(1, L + 1), key=lambda m: best[n][m])
+    _fill.cost = best[n][m]
     if best[n][m] == INF: return [None] * (ng + 1)
     rows = []; j = n
     while j > 0:

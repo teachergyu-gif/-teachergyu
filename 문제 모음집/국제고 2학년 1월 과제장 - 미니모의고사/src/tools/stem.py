@@ -51,3 +51,34 @@ def hang(book, u):
     ya = (L[i0][1] + J[0][0]) / 2
     yb = (J[-1][1] + nxt[0]) / 2 if nxt else min(J[-1][1] + 3, s['y1'])
     return (ya, yb, J[0][2], tx - J[0][2], max(l[3] for l in J))
+
+def layout(book, u):
+    """번호를 고정 자리에 두고 발문을 당겨 붙이기 위한 원본 정보.
+    → dict(nx, xn1, tx, base, first=(y0, y1), conts=[(ya, yb, x0, x1)], nxt) 또는 None"""
+    s = u['strips'][0]; pre = u['label']['pre']
+    k = 0
+    while k < len(pre) and (pre[k][0].isdigit() or pre[k][0] in '. '): k += 1
+    cs = [c for c in pre[:k] if c[0].strip()]
+    if not cs or k >= len(pre): return None
+    nx = min(c[1][0] for c in cs); xn1 = max(c[1][2] for c in cs)
+    tx = min((c[1][0] for c in pre[k:] if c[0].strip()), default=None)
+    if tx is None: return None
+    L = _lines(book, s)
+    if not L: return None
+    yl = (cs[0][1][1] + cs[0][1][3]) / 2
+    i0 = min(range(len(L)), key=lambda i: abs((L[i][0] + L[i][1]) / 2 - yl))
+    gapmax = 7.0 if book == 'G' else 10.0
+    J = []; prev = L[i0]
+    for l in L[i0 + 1:]:
+        t = l[4].lstrip()
+        if not t or t[0] in STOP or l[2] > tx + 3 or l[2] < nx - 2 or l[0] - prev[1] > gapmax: break
+        J.append(l); prev = l
+    seq = [L[i0]] + J
+    nxt = L[i0 + len(seq)] if i0 + len(seq) < len(L) else None
+    bands = []
+    for j, l in enumerate(seq):
+        top = s['y0'] if j == 0 else (seq[j - 1][1] + l[0]) / 2
+        if j < len(seq) - 1: bot = (l[1] + seq[j + 1][0]) / 2
+        else: bot = (l[1] + nxt[0]) / 2 if nxt else min(l[1] + 3, s['y1'])
+        bands.append((top, bot, l[2], l[3]))
+    return dict(nx=nx, xn1=xn1, tx=tx, base=cs[0][4], first=bands[0][:2], conts=bands[1:], yl=(cs[0][1][1], cs[0][1][3]))

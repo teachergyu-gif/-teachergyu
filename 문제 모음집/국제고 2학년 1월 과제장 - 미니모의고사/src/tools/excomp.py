@@ -259,8 +259,9 @@ def put_src(C, book, sq, n):
     first = True
     total = sum(s['y1'] - s['y0'] for s in u['strips'])
     if C.y > TOP + 1:
-        # 머리 + 두 줄도 못 들어가면 다음 단
-        if C.free() < GAP + min(total, 60): C.next_col()
+        # 한 문항 해설은 한 단에: 남은 자리에 다 안 들어가면 통째로 다음 단(한 단보다 길 때만 나눔)
+        need = total if total <= BOT - TOP else max(60, total - (BOT - TOP) + 40)   # 한 단보다 길면 한 번만 나뉘게
+        if C.free() < GAP + need: C.next_col()
         else: C.y += GAP
     for s in u['strips']:
         ya = s['y0']
@@ -279,7 +280,7 @@ def put_src(C, book, sq, n):
             tr = C.place(book, s['pg'], s['col'], ya, c)
             apply_fixes(C, tr, book, u, s, ya, c)
             if first: relabel(C, tr, u['head'], n, u['ans']); first = False
-            C.next_col(); ya = c
+            print('SPLIT', book, sq, n, C.pno()); C.next_col(); ya = c
     return u
 
 # ---------- 문법 해설 새로 짜기 ----------
@@ -443,14 +444,16 @@ def put_g(C, key, n, ans):
         for i, wl in enumerate(ls): L.append(('p', wl, i == 0, i == len(ls) - 1))
     head_h = 21.3
     if C.y > TOP + 1:
-        if C.free() < GAP + head_h + PITCH * 2: C.next_col()
+        tot = 2.5 + head_h + PITCH * len(L)
+        need = tot if tot <= BOT - TOP else head_h + PITCH * 2
+        if C.free() < GAP + need: C.next_col()
         else: C.y += GAP
     # 머리
     y = C.y + 2.5
     write_head(C.page, TX[C.col][0], y + 8.8, n, ans)
     C.y = y + head_h
     for kind, wl, f, last in L:
-        if C.free() < PITCH: C.next_col()
+        if C.free() < PITCH: print('SPLIT G', key, n, C.pno()); C.next_col()
         x0, x1 = TX[C.col]
         bl = C.y + 8.0
         if kind == 'wr':
