@@ -1,0 +1,30 @@
+"""표지 + 문제(out/q.pdf) + 정답 및 해설(out/a.pdf) → 쪽 상자(n/N, 원본 월간지 양식) → A4로 맞춤"""
+import sys, subprocess, pymupdf as fitz
+M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
+OUT = sys.argv[1]
+TITLE = '매일 미니모의고사 1권'
+subprocess.run(['python3', '-I', '/home/user/-teachergyu/문제 모음집/고2 교육청 주간지/src/cover.py', M + 'out/cover.pdf', TITLE], check=True)
+F = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf')
+body = fitz.open(M + 'out/q.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
+N = len(body)
+for i, p in enumerate(body):
+    n = i + 1
+    p.draw_rect(fitz.Rect(361, 1056, 410, 1079), color=(0, 0, 0), width=0.6)
+    p.draw_line((361, 1079), (410, 1056), color=(0, 0, 0), width=0.6)
+    tw = fitz.TextWriter(p.rect)
+    s = str(n); tw.append((381.75 - F.text_length(s, 11.5), 1067.24), s, font=F, fontsize=11.5)
+    tw.append((389.25, 1074.14), str(N), font=F, fontsize=11.5)
+    tw.write_text(p)
+body.save(M + 'out/body.pdf', garbage=3, deflate=True)
+body = fitz.open(M + 'out/body.pdf')
+A4 = fitz.paper_rect('a4')
+out = fitz.open()
+cov = fitz.open(M + 'out/cover.pdf')
+out.insert_pdf(cov)
+k = A4.height / 1116.84; w = 771 * k; x0 = (A4.width - w) / 2
+for i in range(N):
+    p = out.new_page(width=A4.width, height=A4.height)
+    p.show_pdf_page(fitz.Rect(x0, 0, x0 + w, A4.height), body, i)
+out.set_metadata({'title': TITLE, 'author': '이재규T', 'creator': 'RICH ACADEMY'})
+out.save(OUT, garbage=4, deflate=True, use_objstms=1)
+print('ok', OUT, len(out), 'pages')
