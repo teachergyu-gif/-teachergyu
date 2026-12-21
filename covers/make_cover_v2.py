@@ -65,19 +65,21 @@ def scene():
         y = 400 + i * 10
         s.append(path(f"M{72+i*1.5},{y} Q160,{y-12} 236,{y+8}", sw=.45, extra='opacity=".45"'))
         s.append(path(f"M{428-i*1.5},{y} Q340,{y-12} 264,{y+8}", sw=.45, extra='opacity=".45"'))
-    # Hangul letters rising out of the book like scattered type
-    glyphs = [("ㄱ", 120, 286, 26, -12, NAVY), ("ㅎ", 86, 236, 20, 8, BEIGE), ("ㄴ", 150, 196, 22, 10, NAVY),
-              ("ㅅ", 112, 152, 17, -6, BEIGE), ("ㅁ", 186, 122, 18, 14, NAVY), ("ㅇ", 140, 96, 14, 0, BEIGE),
-              ("가", 214, 172, 15, -10, NAVY), ("말", 78, 120, 13, 6, NAVY), ("ㄷ", 232, 86, 13, -14, BEIGE),
-              ("ㅂ", 182, 58, 11, 10, NAVY), ("글", 112, 52, 12, -8, BEIGE), ("ㅈ", 250, 46, 10, 6, NAVY),
-              ("ㄹ", 430, 230, 18, 10, BEIGE), ("ㅊ", 452, 178, 14, -8, NAVY), ("ㅍ", 420, 120, 12, 12, BEIGE)]
-    for ch, x, y, sz, rot, col in glyphs:
-        s.append(f'<text x="{x}" y="{y}" font-size="{sz*1.45:.1f}" font-weight="{800 if col == NAVY and sz >= 18 else 400}" fill="{col}" font-family="NSL,나눔스퀘어" '
-                 f'transform="rotate({rot} {x} {y})" text-anchor="middle">{ch}</text>')
-    # a few loose dots trailing from the book to the letters
-    for x, y, r in [(176, 380, 1.4), (160, 350, 1.1), (138, 318, 1.6), (210, 300, 1), (196, 250, 1.3),
-                    (162, 228, 1), (232, 214, 1.2), (124, 186, 1), (204, 152, 1.1), (98, 196, 1)]:
-        s.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{BEIGE}"/>')
+    # a ribbon of Hangul unfurling from the left page up into the sky
+    flow = "M66,396 C34,350 36,306 66,276 C100,242 58,204 86,166 C114,128 182,134 214,96 C232,74 250,64 276,60"
+    s.append(f'<path id="flow" d="{flow}" fill="none"/>')
+    for dx, dy, st in [(-7, -6, f'stroke="{BEIGE}" opacity=".9"'), (7, 6, f'stroke="{BEIGE}" stroke-dasharray="1.5 3"')]:
+        s.append(f'<g transform="translate({dx} {dy})">' + path(flow, sw=.55, extra=st) + '</g>')
+    s.append(f'<text font-size="12.5" font-weight="400" fill="{NAVY}" letter-spacing="6.5" font-family="NSL,나눔스퀘어" dy="4.3">'
+             f'<textPath href="#flow" startOffset="10%">가 나 다 라 마 바 사 아 자 차 카 타 파 하</textPath></text>')
+    # traditional swirl clouds (구름무늬)
+    def cloud(x, y, k):
+        return path(f"M{x},{y} c{-8*k},0 {-12*k},{-8*k} {-6*k},{-12*k} c{2*k},{-8*k} {12*k},{-8*k} {13*k},{-2*k} "
+                    f"c{4*k},{-9*k} {18*k},{-8*k} {18*k},{1*k} c{8*k},{-2*k} {14*k},{5*k} {9*k},{11*k} Z "
+                    f"M{x+4*k},{y-6*k} c{2*k},{-3*k} {6*k},{-3*k} {7*k},0", B1, .7)
+    s.append(cloud(246, 150, 1.2))
+    s.append(cloud(408, 250, 1.0))
+    s.append(cloud(430, 92, .8))
     return "".join(s)
 
 def build(out, title, school, subject):
