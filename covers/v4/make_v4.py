@@ -43,8 +43,10 @@ def cube(x, y, s, ch, ids=("ct", "cl", "cr"), font="Black Han Sans", ink="#fff")
     top = f"{x},{y} {x+s*.87},{y-s*.5} {x+s*1.74},{y} {x+s*.87},{y+s*.5}"
     lf = f"{x},{y} {x+s*.87},{y+s*.5} {x+s*.87},{y+s*1.5} {x},{y+s}"
     rt = f"{x+s*.87},{y+s*.5} {x+s*1.74},{y} {x+s*1.74},{y+s} {x+s*.87},{y+s*1.5}"
-    t = (f'<text x="{x+s*.43}" y="{y+s*.95}" font-size="{s*.62}" fill="{ink}" font-family="{font}" text-anchor="middle" '
-         f'transform="skewY(30) translate(0,{-(x+s*.43)*0.577:.2f})">{e(ch)}</text>') if ch else ""
+    fs, X0 = s * .62, x + s * .435
+    a, b, tp, bt = (k * fs / 100 for k in JM.get(ch, (15, 85, -62, -10))) if ch else (0, 0, 0, 0)
+    t = (f'<text x="{X0 - (a + b) / 2:.2f}" y="{y + s * .75 - (tp + bt) / 2:.2f}" font-size="{fs:.2f}" fill="{ink}" font-family="{font}" '
+         f'transform="skewY(30) translate(0,{-X0*0.577:.2f})">{e(ch)}</text>') if ch else ""
     return (f'<polygon points="{top}" fill="url(#{ids[0]})"/><polygon points="{lf}" fill="url(#{ids[1]})"/>'
             f'<polygon points="{rt}" fill="url(#{ids[2]})"/>{t}')
 
