@@ -1,3 +1,4 @@
+import statistics
 """매일 미니모의고사: 원본 월간지(비문학·문학)·문법 N제의 조각을 회별 2단 쪽에 배치(771×1117pt, 원본 월간지 판형)"""
 import json, re, sys, os
 import pymupdf as fitz
@@ -15,13 +16,20 @@ GX = [(44.0, 281.0), (287.0, 522.0)]; GS = 1.4
 QNX = (52.4, 403.1)          # 문항 번호 왼쪽 끝(원본 월간지)
 TOP1, TOP, BOT = 190.0, 96.0, 1041.0
 HLINE_Y, DIV_X, DIV_Y1, LW = 85.08, 385.56, 1041.72, 0.96   # 원본 머리 가로줄·가운데 세로줄
-LABEL_GAP = 16.0     # 회차 띠와 첫 지문 사이(한 줄 정도, 늘이지 않음)
+LABEL_GAP = 16.0
+FORCE_BREAK = {(2, 3)}   # (회, 문항): 이 문항 앞에서 다음 단으로(사용자 요청: 2회차 3번을 4번과 같은 단에)     # 회차 띠와 첫 지문 사이(한 줄 정도, 늘이지 않음)
 GAP_Q, GAP_SET = 24.0, 30.0
 FONT_NUM = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
 FONT_HD = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumGothicExtraBold.ttf')
 FONT_T = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumMyeongjoBold.ttf')
 FONT_R = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumSquareB.ttf')
 DOCS = {'B': fitz.open(M + 'in/bimun.pdf'), 'M': fitz.open(M + 'in/munhak.pdf'), 'G': fitz.open(M + 'in/grammar.pdf')}
+for _p in DOCS['G']:     # 문법 문제의 빨간 글자(1-37 ㉤ 문장, 18-37 '불변어/가변어')를 검정으로
+    for _x in _p.get_contents():
+        _c = DOCS['G'].xref_stream(_x)
+        if b'1 0 0 rg' in _c or b'1 0 0 RG' in _c:
+            DOCS['G'].update_stream(_x, _c.replace(b'1 0 0 rg', b'0 0 0 rg').replace(b'1 0 0 RG', b'0 0 0 RG'))
+import reflow     # 지문 어절 단위 다시 짜기
 UNITS = json.load(open(M + 'units.json'))
 GUNITS = json.load(open(M + 'gunits.json'))
 
@@ -145,15 +153,17 @@ class Composer:
         y0 = min(c[1][1] for c in cs); y1 = max(c[1][3] for c in cs)
         base = cs[0][4]
         a = tr(x0, y0); b = tr(x1, y1); bl = tr(x0, base)[1]
-        right = b[0]
-        if nxt is not None: right = min(right, tr(nxt, 0)[0] - 3.6)
+        # 새 번호: 발문 첫 글자 앞에 띄어쓰기 한 칸 정도만 두고 오른쪽 맞춤(원본 번호 크기)
+        szs = sorted(c[2] for c in cs if c[0].isdigit()) or [11.87]
+        fs = szs[len(szs) // 2] * scale
+        tx = min((c[1][0] for c in pre[k:] if c[0].strip()), default=x1 + 5)
+        right = tr(tx, 0)[0] - 0.34 * fs
         if st is not None:   # 발문 첫머리가 네모 상자면 상자 왼쪽 선과 띄움
             import frames
-            tx = min((c[1][0] for c in pre[k:] if c[0].strip()), default=x1 + 20)
             vs = [r.x0 for r, wd, t in frames.drawings(DOCS[book], st['pg']) if (r.width < 1.5 or t == 's') and 4 < r.height < 40
                   and r.y0 < y1 and r.y1 > y0 and x0 + 3 < r.x0 < tx + 1]
             if vs: right = min(right, tr(min(vs), 0)[0] - 3.0)
-        s = f'{n}.'; fs = 13.6
+        s = f'{n}.'
         w = FONT_NUM.text_length(s, fs)
         def fn(page, dy):
             tw = fitz.TextWriter(page.rect); tw.append((right - w, bl + dy), s, font=FONT_NUM, fontsize=fs); tw.write_text(page)
@@ -168,11 +178,13 @@ class Composer:
             tw = fitz.TextWriter(page.rect); tw.append((p0[0] + 0.4, bl + dy), t, font=FONT_HD, fontsize=11.5); tw.write_text(page)
         self.op(fn)
 
-def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
+def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=False):
     scale = gs if book == 'G' else 1.0
     strips = u['strips']
     total = sum(s['y1'] - s['y0'] for s in strips) * scale
-    if C.after_label:          # 회차 띠 바로 다음: 한 줄 정도만 띄움
+    if last and C.col == 0 and C.y > C.top + 1:
+        C.next_col(cap=CAP_LAST)   # 회 마지막 쪽이 왼쪽 단만 쓰게 되면 마지막 문항은 오른쪽 단으로
+    elif C.after_label:          # 회차 띠 바로 다음: 한 줄 정도만 띄움
         C.y += LABEL_GAP; C.after_label = False
     elif C.y > C.top + 1:
         if u['kind'] == 'passage' or C.free() < gap + total:
@@ -200,19 +212,31 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
             else:
                 C.place(book, s, s['y0'], s['y1'], gs)
         return
-    # 지문: 줄 사이에서 끊어 다음 단으로
+    # 지문: 어절이 끊긴 문단은 다시 짠 줄(line), 나머지는 원본 그대로(raw, 줄 사이에서 끊어 다음 단으로)
+    blocks = reflow.build(book, key, u) if key else None
+    if blocks is None: blocks = [('raw', s, s['y0'], s['y1']) for s in strips]
+    if key:
+        blocks = fit_passage(C, book, key, u, blocks)
     first = True
-    for s in strips:
-        ya = s['y0']
+    for bl in blocks:
+        if bl[0] == 'line':
+            h, fn = bl[1], bl[2]
+            if C.free() < h - 0.5: C.next_col()
+            ox = OUTX[C.col][0]; y0 = C.y
+            C.op(lambda page, dy, fn=fn, ox=ox, y0=y0, h=h: fn(page, ox, y0 + dy, h))
+            C.y += h
+            continue
+        _, s, ya, yend = bl
         while True:
             free = C.free()
             er = C.head_erase(u['label']) if first and head else ()
-            if s['y1'] - ya <= free + 0.5:
-                PIECES.append((len(C.out), C.col, C.y, C.y + s['y1'] - ya, book, s['pg'], s['col'], ya, s['y1']))
-                tr = C.place(book, s, ya, s['y1'], erase=er)
-                if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u)); first = False
+            if yend - ya <= free + 0.5:
+                PIECES.append((len(C.out), C.col, C.y, C.y + yend - ya, book, s['pg'], s['col'], ya, yend))
+                tr = C.place(book, s, ya, yend, erase=er)
+                if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u))
+                first = False
                 break
-            cand = [c for c in s['cuts'] if c > ya + 40 and c - ya <= free]
+            cand = [c for c in s['cuts'] if c > ya + 12 and c - ya <= free and c < yend - 5]
             if not cand:
                 if C.y > C.top + 1:
                     C.next_col(); continue
@@ -220,10 +244,49 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
             c = max(cand)
             PIECES.append((len(C.out), C.col, C.y, C.y + c - ya, book, s['pg'], s['col'], ya, c))
             tr = C.place(book, s, ya, c, erase=er)
-            if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u)); first = False
+            if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u))
+            first = False
             C.next_col(); ya = c
 HANG_LOG = []
 PIECES = []
+FIT_LOG = []
+def _bh(blocks):
+    return sum(b[1] if b[0] == 'line' else b[3] - b[2] for b in blocks)
+def fit_passage(C, book, key, u, blocks):
+    """지문 끝 몇 줄(3줄 이하)만 다음 단으로 넘어가면 긴 문단부터 한 줄씩 자간을 줄여 단 안에 넣는다"""
+    lh = [b[1] for b in blocks if b[0] == 'line']
+    LH = statistics.median(lh) if lh else 19.0
+    colH = BOT - TOP
+    free0 = C.free(); H = _bh(blocks)
+    rem = H - free0
+    while rem > colH: rem -= colH
+    if rem <= 0.5: return blocks
+    if rem > 5 * LH + 1:
+        FIT_LOG.append((key, round(rem, 1), [], 'skip')); return blocks
+    goal = H - rem - 2
+    # 문단마다 한(두) 줄 줄이기가 되는지, 얼마나 줄여야 하는지(fx) 먼저 본다
+    ok = []
+    for a, b in reflow.PARAS.get(key, []):
+        if (key, a) in reflow.SHRINK: continue
+        for n in ((1, 2) if b - a + 1 >= 10 else (1,)):
+            reflow.SHRINK[(key, a)] = n; reflow.LOG.clear()
+            reflow.build(book, key, u)
+            del reflow.SHRINK[(key, a)]
+            r = [l for l in reflow.LOG if l[1] == a and l[3] == 'ok']
+            if r and r[0][5] <= r[0][4] - n: ok.append((-r[0][6], n, a))
+    ok.sort()
+    added = []; saved = 0
+    for _, n, a in ok:
+        if (key, a) in reflow.SHRINK: continue
+        reflow.SHRINK[(key, a)] = n; added.append((a, n)); saved += n
+        if saved * LH < rem - 1: continue
+        nb = reflow.build(book, key, u)
+        if nb and _bh(nb) <= goal:
+            FIT_LOG.append((key, round(rem, 1), added[:], 'ok'))
+            return nb
+    for a, n in added: del reflow.SHRINK[(key, a)]
+    FIT_LOG.append((key, round(rem, 1), added, 'fail'))
+    return blocks
 def head_y(u):
     pre = u['label']['pre']
     return min(c[1][1] for c in pre) - 1.2, max(c[1][3] for c in pre) + 1.2
@@ -262,16 +325,18 @@ def build(only=None):
             bk, (a, b), gen = r[key]
             U = UNITS[f'{bk}{a}']
             nqs = b - a + 1
-            put_unit(C, bk, U[0], head=(n, n + nqs - 1), gap=GAP_SET)
+            put_unit(C, bk, U[0], head=(n, n + nqs - 1), gap=GAP_SET, key=f'{bk}{a}')
             for i, u in enumerate(U[1:]):
+                if (r['no'], n + i) in FORCE_BREAK:   # 남는 공간은 앞 문항 사이에 고르게(아래와 위가 비슷하게)
+                    C.next_col(cap=(BOT - C.y) / 2)
                 put_unit(C, bk, u, n=n + i)
                 items.append(dict(no=n + i, src=bk, sq=a + i, gen=gen))
             n += nqs
         order, gs = g_order(C, r['g'])
-        for k, unit in order:
+        for gi, (k, unit) in enumerate(order):
             rr, q = k.split('-')
             u = GUNITS[rr][q]
-            put_unit(C, 'G', u, n=n, gap=GAP_SET, gs=gs)
+            put_unit(C, 'G', u, n=n, gap=GAP_SET, gs=gs, last=gi == len(order) - 1)
             items.append(dict(no=n, src='G', sq=k, gen='문법', unit=unit, gs=gs)); n += 1
         meta.append(dict(no=r['no'], pages=[p_start, len(C.out)], items=items, plan=r))
     C.flush(CAP_LAST)
@@ -283,4 +348,5 @@ if __name__ == '__main__':
     json.dump(meta, open(sys.argv[1] + '.json', 'w'), ensure_ascii=False, indent=1)
     print('pages', len(C.out), [ (m['no'], m['pages']) for m in meta])
     json.dump(PIECES, open(sys.argv[1] + '.pieces.json', 'w'))
+    print('fit', FIT_LOG)
     print('hang', len(HANG_LOG), [h for h in HANG_LOG if h[3] < 1])
