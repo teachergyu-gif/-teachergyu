@@ -310,8 +310,9 @@ def h8(T):
     css = f"""
 .cv{{background:#fff}} .full{{position:absolute;inset:0;width:210mm;height:297mm}}
 .strip{{position:absolute;right:14mm;top:0;bottom:0;width:10mm;background:{lav}}}
-.vt{{position:absolute;right:16mm;top:120mm;writing-mode:vertical-rl;font:700 8pt/1.9 '{body_f}';color:#fff;letter-spacing:.08em}}
+.vt{{position:absolute;right:14mm;width:10mm;top:112mm;writing-mode:vertical-rl;font:700 8pt/10mm '{body_f}';color:#fff;letter-spacing:.08em}}
 .vt b{{background:{yel};color:#4A3F73;padding:1.2mm .6mm;font-weight:700}}
+.vt span{{font:800 12.5pt/10mm '{body_f}';letter-spacing:.04em;margin-top:6mm;display:inline-block}}
 .cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
 .tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(T['title'], 54, 6)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
 .tb div+div{{padding-left:22mm}} .tb b{{font:{bw} 1em '{bf}';color:{lav}}}
@@ -319,7 +320,7 @@ def h8(T):
 .sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
 .bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:700 8.5pt '{body_f}';color:{deep}}}
 .bt img{{width:16mm}}"""
-    body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b>　{e(T['subject'])} 핵심 개념 · {SLOGAN}</div>
+    body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b><span>{SLOGAN}</span></div>
 <div class="cap">{SERIES}<span>　{e(T['subject'])}, 생각의 힘을 키우다</span></div>
 <div class="tb"><div>{f'<b>{e(b)}</b>' if not a else e(a)}</div>{f'<div><b>{e(b)}</b></div>' if a else ''}<div class="sub">{e(T['school'])}</div></div>
 <div class="bt"><img src="{LOGO}"><span>{TEACHER} 지음</span></div>"""
