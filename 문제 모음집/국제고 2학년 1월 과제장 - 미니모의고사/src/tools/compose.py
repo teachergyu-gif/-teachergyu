@@ -2,15 +2,20 @@
 import json, re, sys, os
 import pymupdf as fitz
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import slim  # 잘라 붙일 때 바깥 내용 지우기(문제 쪽을 가볍게)
+import stem  # 발문 둘째 줄 내어쓰기
 M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
 sys.path.insert(0, M); sys.path.insert(0, M + 'tools')
 from sel import plan
 W, H = 771.0, 1116.84
-OUTX = [(40.0, 384.0), (388.0, 735.0)]
-SRCX = {'B': [(40.0, 384.0), (388.0, 735.0)], 'M': [(40.0, 384.0), (388.0, 735.0)]}
+# 오른쪽 단은 원본 오른쪽 단과 같이 403.1에서 시작(왼쪽 단 원본 조각을 오른쪽에 놓아도, 그 반대여도 지문 상자 테두리 x가 같게)
+OUTX = [(40.0, 384.0), (390.66, 734.66)]
+SRCX = {'B': [(40.0, 384.0), (390.66, 734.66)], 'M': [(40.0, 384.0), (390.66, 734.66)]}
+RIGHT = {'B': (367.92, 718.56), 'M': (367.92, 718.56)}     # 원본 단 글줄 오른쪽 끝
 GX = [(44.0, 281.0), (287.0, 522.0)]; GS = 1.4
 QNX = (52.4, 403.1)          # 문항 번호 왼쪽 끝(원본 월간지)
 TOP1, TOP, BOT = 190.0, 96.0, 1041.0
+HLINE_Y, DIV_X, DIV_Y1, LW = 85.08, 385.56, 1041.72, 0.96   # 원본 머리 가로줄·가운데 세로줄
+LABEL_GAP = 16.0     # 회차 띠와 첫 지문 사이(한 줄 정도, 늘이지 않음)
 GAP_Q, GAP_SET = 24.0, 30.0
 FONT_NUM = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
 FONT_HD = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumGothicExtraBold.ttf')
@@ -31,6 +36,7 @@ class Composer:
     def __init__(self):
         self.out = fitz.open(); self.page = None; self.col = 1; self.y = 0; self.top = TOP
         self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP
+        self.after_label = False
     def flush(self, cap=CAP):
         if self.page is None: return
         slack = BOT - self.y
@@ -54,20 +60,22 @@ class Composer:
             s = str(n); w = FONT_NUM.text_length(s, 27.6); tw.append((720 - w, 69.3), s, font=FONT_NUM, fontsize=27.6)
             tw.write_text(p)
             self.top = TOP1
-            p.draw_line((385.6, 180), (385.6, 1043), color=(0, 0, 0), width=0.9)
+            p.draw_line((DIV_X, 180), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
         else:
             even = n % 2 == 0
             sp = 1 if even else 2
-            p.show_pdf_page(fitz.Rect(0, 0, W, 93), src, sp, clip=fitz.Rect(0, 0, W, 93))
+            # 머리(쪽 번호·'국어 영역')만 원본에서 가져오고, 가로줄·세로줄은 모든 쪽에 같은 자리로 새로 그림
+            p.show_pdf_page(fitz.Rect(0, 0, W, 84.2), src, sp, clip=fitz.Rect(0, 0, W, 84.2))
             tw = fitz.TextWriter(p.rect)
             s = str(n); w = FONT_NUM.text_length(s, 33)
             if even:
-                p.draw_rect(fitz.Rect(40, 40, 120, 85), color=None, fill=(1, 1, 1)); tw.append((51.1, 76.5), s, font=FONT_NUM, fontsize=33)
+                p.draw_rect(fitz.Rect(40, 40, 120, 84.2), color=None, fill=(1, 1, 1)); tw.append((51.1, 76.5), s, font=FONT_NUM, fontsize=33)
             else:
-                p.draw_rect(fitz.Rect(650, 40, 735, 85), color=None, fill=(1, 1, 1)); tw.append((720 - w, 76.5), s, font=FONT_NUM, fontsize=33)
+                p.draw_rect(fitz.Rect(650, 40, 735, 84.2), color=None, fill=(1, 1, 1)); tw.append((720 - w, 76.5), s, font=FONT_NUM, fontsize=33)
             tw.write_text(p)
             self.top = TOP
-            p.draw_line((385.6, 92), (385.6, 1043), color=(0, 0, 0), width=0.9)
+            p.draw_line((52.44, HLINE_Y), (718.56, HLINE_Y), color=(0, 0, 0), width=LW)
+            p.draw_line((DIV_X, HLINE_Y), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
         self.page = p; self.col = 0; self.y = self.top
     def next_col(self, cap=CAP):
         if self.col == 0:
@@ -87,8 +95,8 @@ class Composer:
         t = f'학습일      월      일    맞힌 개수      / {nq}'
         w = FONT_R.text_length(t, 10); tw.append((x1 - 10 - w, y0 + 20.3), t, font=FONT_R, fontsize=10)
         tw.write_text(p)
-        self.y = y0 + h + 6
-    def place(self, book, s, ya, yb, gs=GS):
+        self.y = y0 + h; self.after_label = True
+    def place(self, book, s, ya, yb, gs=GS, erase=(), hx=None):
         """원본 조각 (s: pg,col) 의 ya~yb 를 현재 단 y 위치에. 반환 tr은 (원본 x,y) → (출력 x, 기준 y)"""
         if book == 'G':
             sx0, sx1 = GX[s['col']]
@@ -101,10 +109,32 @@ class Composer:
             ox0 = OUTX[self.col][0]; y0 = self.y; sc = 1.0
             r = fitz.Rect(ox0, y0, ox0 + (sx1 - sx0), y0 + (yb - ya))
         clip = fitz.Rect(sx0, ya, sx1, yb); doc = DOCS[book]; pg = s['pg'] - 1
-        self.op(lambda page, dy, r=r, clip=clip, doc=doc, pg=pg: page.show_pdf_page(r + (0, dy, 0, dy), doc, pg, clip=clip))
-        self.y = r.y1
+        kp = True
+        if hx:   # 발문 둘째 줄부터: 번호 왼쪽 끝 nx ~ 글줄 끝 R 을 오른쪽으로 dx 옮겨 nx+dx ~ (넘치면 R까지 가로로 줄임)
+            nx, dx, fx, R = hx
+            clip = fitz.Rect(nx - 1.5, ya, R + 1.5, yb)
+            mx = lambda x: ox0 + (nx + dx + (x - nx) * fx - sx0) * sc
+            r = fitz.Rect(mx(nx - 1.5), y0, mx(R + 1.5), y0 + (yb - ya) * sc); kp = False
+        self.op(lambda page, dy, r=r, clip=clip, doc=doc, pg=pg, e=tuple(erase), kp=kp:
+                page.show_pdf_page(r + (0, dy, 0, dy), doc, pg, clip=clip, erase=e, keep_proportion=kp))
+        self.y = y0 + (yb - ya) * sc
         return (lambda x, y, ox0=ox0, sx0=sx0, y0=y0, sc=sc: (ox0 + (x - sx0) * sc, y0 + (y - ya) * sc))
-    def relabel_q(self, tr, lab, n, scale):
+    @staticmethod
+    def num_erase(lab):
+        """원본 문항 번호(숫자와 점) 글자만 지울 영역(원본 좌표): 글자 가운데끼리만 덮어 옆 글자(㉠ 등)·상자 선은 건드리지 않음"""
+        pre = lab['pre']; k = 0
+        while k < len(pre) and (pre[k][0].isdigit() or pre[k][0] in '. '): k += 1
+        cs = [c for c in pre[:k] if c[0].strip()]
+        x0 = min((c[1][0] + c[1][2]) / 2 for c in cs) - 1; x1 = max((c[1][0] + c[1][2]) / 2 for c in cs) + 0.5
+        yc = sum((c[1][1] + c[1][3]) / 2 for c in cs) / len(cs)
+        return [(x0, yc - 2, x1, yc + 2)]
+    @staticmethod
+    def head_erase(lab):
+        cs = [c for c in lab['pre'] if c[0].strip()]
+        x0 = min((c[1][0] + c[1][2]) / 2 for c in cs) - 1; x1 = 368.0 if lab['col'] == 0 else 719.0   # 그 줄 끝까지
+        yc = sum((c[1][1] + c[1][3]) / 2 for c in cs) / len(cs)
+        return [(x0, yc - 2, x1, yc + 2)]
+    def relabel_q(self, tr, lab, n, scale, book=None, st=None):
         pre = lab['pre']; k = 0
         while k < len(pre) and (pre[k][0].isdigit() or pre[k][0] in '. '):
             k += 1
@@ -117,10 +147,15 @@ class Composer:
         a = tr(x0, y0); b = tr(x1, y1); bl = tr(x0, base)[1]
         right = b[0]
         if nxt is not None: right = min(right, tr(nxt, 0)[0] - 3.6)
+        if st is not None:   # 발문 첫머리가 네모 상자면 상자 왼쪽 선과 띄움
+            import frames
+            tx = min((c[1][0] for c in pre[k:] if c[0].strip()), default=x1 + 20)
+            vs = [r.x0 for r, wd, t in frames.drawings(DOCS[book], st['pg']) if (r.width < 1.5 or t == 's') and 4 < r.height < 40
+                  and r.y0 < y1 and r.y1 > y0 and x0 + 3 < r.x0 < tx + 1]
+            if vs: right = min(right, tr(min(vs), 0)[0] - 3.0)
         s = f'{n}.'; fs = 13.6
         w = FONT_NUM.text_length(s, fs)
         def fn(page, dy):
-            page.draw_rect(fitz.Rect(a[0] - 0.6, a[1] - 0.3 + dy, b[0] + 0.4, b[1] + 0.3 + dy), color=None, fill=(1, 1, 1))
             tw = fitz.TextWriter(page.rect); tw.append((right - w, bl + dy), s, font=FONT_NUM, fontsize=fs); tw.write_text(page)
         self.op(fn)
     def relabel_head(self, tr, lab, a, b, y0, y1):
@@ -130,7 +165,6 @@ class Composer:
         bl = tr(0, base)[1]
         t = f'[{a}～{b}] 다음 글을 읽고 물음에 답하시오.'
         def fn(page, dy):
-            page.draw_rect(fitz.Rect(p0[0], p0[1] + dy, p1[0], p1[1] + dy), color=None, fill=(1, 1, 1))
             tw = fitz.TextWriter(page.rect); tw.append((p0[0] + 0.4, bl + dy), t, font=FONT_HD, fontsize=11.5); tw.write_text(page)
         self.op(fn)
 
@@ -138,17 +172,33 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
     scale = gs if book == 'G' else 1.0
     strips = u['strips']
     total = sum(s['y1'] - s['y0'] for s in strips) * scale
-    if C.y > C.top + 1:
-        if C.free() < gap + total and u['kind'] != 'passage':
-            C.next_col()
+    if C.after_label:          # 회차 띠 바로 다음: 한 줄 정도만 띄움
+        C.y += LABEL_GAP; C.after_label = False
+    elif C.y > C.top + 1:
+        if u['kind'] == 'passage' or C.free() < gap + total:
+            C.next_col()       # 지문은 언제나 단 맨 위에서 시작
         else:
             C.gap(gap)
     if u['kind'] != 'passage':
+        hg = stem.hang(book, u) if n is not None else None
         for si, s in enumerate(strips):
             h = (s['y1'] - s['y0']) * scale
             if C.free() < h - 0.5 and C.y > C.top + 1: C.next_col()
-            tr = C.place(book, s, s['y0'], s['y1'], gs)
-            if si == 0 and n is not None: C.relabel_q(tr, u['label'], n, scale)
+            if si == 0 and n is not None:
+                er = C.num_erase(u['label'])
+                if hg:
+                    ya, yb, nx, dx, bx1 = hg
+                    R = RIGHT[book][s['col']] if book != 'G' else stem.gright(s)
+                    fx = 1.0 if bx1 + dx <= R + 0.3 else (R - nx - dx) / (bx1 - nx)
+                    tr = C.place(book, s, s['y0'], ya, gs, erase=er)
+                    C.place(book, s, ya, yb, gs, hx=(nx, dx, fx, R))
+                    C.place(book, s, yb, s['y1'], gs)
+                    HANG_LOG.append((book, u['label']['t'][:20], round(dx, 1), round(fx, 3)))
+                else:
+                    tr = C.place(book, s, s['y0'], s['y1'], gs, erase=er)
+                C.relabel_q(tr, u['label'], n, scale, book, s)
+            else:
+                C.place(book, s, s['y0'], s['y1'], gs)
         return
     # 지문: 줄 사이에서 끊어 다음 단으로
     first = True
@@ -156,8 +206,10 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
         ya = s['y0']
         while True:
             free = C.free()
+            er = C.head_erase(u['label']) if first and head else ()
             if s['y1'] - ya <= free + 0.5:
-                tr = C.place(book, s, ya, s['y1'])
+                PIECES.append((len(C.out), C.col, C.y, C.y + s['y1'] - ya, book, s['pg'], s['col'], ya, s['y1']))
+                tr = C.place(book, s, ya, s['y1'], erase=er)
                 if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u)); first = False
                 break
             cand = [c for c in s['cuts'] if c > ya + 40 and c - ya <= free]
@@ -166,9 +218,12 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS):
                     C.next_col(); continue
                 raise RuntimeError('cannot split')
             c = max(cand)
-            tr = C.place(book, s, ya, c)
+            PIECES.append((len(C.out), C.col, C.y, C.y + c - ya, book, s['pg'], s['col'], ya, c))
+            tr = C.place(book, s, ya, c, erase=er)
             if first and head: C.relabel_head(tr, u['label'], head[0], head[1], *head_y(u)); first = False
             C.next_col(); ya = c
+HANG_LOG = []
+PIECES = []
 def head_y(u):
     pre = u['label']['pre']
     return min(c[1][1] for c in pre) - 1.2, max(c[1][3] for c in pre) + 1.2
@@ -227,3 +282,5 @@ if __name__ == '__main__':
     C.out.save(sys.argv[1], garbage=3, deflate=True)
     json.dump(meta, open(sys.argv[1] + '.json', 'w'), ensure_ascii=False, indent=1)
     print('pages', len(C.out), [ (m['no'], m['pages']) for m in meta])
+    json.dump(PIECES, open(sys.argv[1] + '.pieces.json', 'w'))
+    print('hang', len(HANG_LOG), [h for h in HANG_LOG if h[3] < 1])

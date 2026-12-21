@@ -16,10 +16,13 @@ def _flat(src, pno):
         except Exception:
             d = fitz.open(); d.insert_pdf(src, from_page=pno, to_page=pno); _flatc[k] = d
     s = fitz.open(); s.insert_pdf(_flatc[k]); return s
-def _slim(src, pno, clip):
-    key = (id(src), pno, round(clip.x0, 1), round(clip.y0, 1), round(clip.x1, 1), round(clip.y1, 1))
+def _slim(src, pno, clip, erase=()):
+    key = (id(src), pno, round(clip.x0, 1), round(clip.y0, 1), round(clip.x1, 1), round(clip.y1, 1), tuple(tuple(round(v, 2) for v in e) for e in erase))
     if key in _cache: return _cache[key]
     d = _flat(src, pno); p = d[0]
+    if erase:   # 글자만 지움(문항 번호 바꿀 때): 선/그림은 그대로
+        for e in erase: p.add_redact_annot(fitz.Rect(e), fill=False)
+        p.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE, text=fitz.PDF_REDACT_TEXT_REMOVE)
     W, H = p.rect.width, p.rect.height
     c = fitz.Rect(clip.x0 - M, clip.y0 - M, clip.x1 + M, clip.y1 + M) & p.rect
     for r in (fitz.Rect(0, 0, W, c.y0), fitz.Rect(0, c.y1, W, H), fitz.Rect(0, c.y0, c.x0, c.y1), fitz.Rect(c.x1, c.y0, W, c.y1)):
@@ -28,8 +31,8 @@ def _slim(src, pno, clip):
     p.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED, text=fitz.PDF_REDACT_TEXT_REMOVE)
     _cache[key] = d
     return d
-def show_pdf_page(self, rect, src, pno=0, *a, clip=None, **k):
+def show_pdf_page(self, rect, src, pno=0, *a, clip=None, erase=(), **k):
     if clip is not None and src.page_count > 1:
-        return _orig(self, rect, _slim(src, pno, fitz.Rect(clip)), 0, *a, clip=clip, **k)
+        return _orig(self, rect, _slim(src, pno, fitz.Rect(clip), erase), 0, *a, clip=clip, **k)
     return _orig(self, rect, src, pno, *a, clip=clip, **k)
 fitz.Page.show_pdf_page = show_pdf_page
