@@ -320,7 +320,7 @@ def h8(T):
 .sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
 .bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:700 8.5pt '{body_f}';color:{deep}}}
 .bt img{{width:16mm}}"""
-    body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b><span>{SLOGAN}</span></div>
+    body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school']).replace(' ', '<i style="display:inline-block;height:1.2mm"></i>')}</b><span>{SLOGAN}</span></div>
 <div class="cap">{SERIES}<span>　{e(T['subject'])}, 생각의 힘을 키우다</span></div>
 <div class="tb"><div>{f'<b>{e(b)}</b>' if not a else e(a)}</div>{f'<div><b>{e(b)}</b></div>' if a else ''}<div class="sub">{e(T['school'])}</div></div>
 <div class="bt"><img src="{LOGO}"><span>{TEACHER} 지음</span></div>"""
