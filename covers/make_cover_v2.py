@@ -1,7 +1,8 @@
 """New concept cover (white page, navy + beige line illustration) → one-page A4 PDF.
 Usage: python3 make_cover_v2.py out.pdf "<제목>" "<학교 학년>" "<과목>"
-Layout: big light title top-left, logo + slogan top-right, isometric study-room
-illustration with flying books in the middle, subject + rule bottom-right."""
+Layout: big light title top-left, logo + slogan top-right, an open book with a
+landscape (mountains, moon, pavilion, pine) and Hangul letters rising from it in
+the middle, subject + rule bottom-right."""
 import glob, html, os, subprocess, sys
 from math import cos, sin, radians
 
@@ -10,146 +11,78 @@ NM = os.environ.get("COVER_NM") or next(iter(sorted(glob.glob("/tmp/claude-0/*/*
                                                     key=os.path.getmtime, reverse=True)), "/@kfonts").rsplit("/@kfonts", 1)[0]
 NAVY, BEIGE = "#29334A", "#BDA895"
 B1, B2, B3 = "#F7F4EF", "#EDE6DC", "#DDD2C3"      # beige tints (light → dark)
-SW = 0.55                                         # stroke width (svg units)
+SW = 0.8                                          # stroke width (svg units)
 
-# ---------- isometric helpers ----------
-CX, CY, S = 300, 262, 2.05
-C30, S30 = cos(radians(30)), sin(radians(30))
+def path(d, fill="none", sw=SW, extra=""):
+    return f'<path d="{d}" fill="{fill}" stroke="{NAVY}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
 
-def P(x, y, z):
-    return (CX + (x - y) * C30 * S, CY + (x + y) * S30 * S - z * S)
+def pine(x, y, s):
+    """Korean pine: leaning trunk with flat layered needle clusters."""
+    out = [path(f"M{x},{y} C{x+4*s},{y-25*s} {x-10*s},{y-45*s} {x+6*s},{y-70*s} C{x+14*s},{y-82*s} {x+24*s},{y-88*s} {x+34*s},{y-96*s}", sw=1.5*s + .4)]
+    for cx, cy, rx in [(x - 6*s, y - 48*s, 20*s), (x + 18*s, y - 72*s, 22*s), (x + 40*s, y - 98*s, 17*s), (x - 2*s, y - 86*s, 14*s)]:
+        out.append(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{rx*.32:.1f}" fill="{B2}" stroke="{NAVY}" stroke-width="{SW}"/>')
+        out.append(path(f"M{cx-rx*.6:.1f},{cy:.1f} L{cx+rx*.6:.1f},{cy:.1f}", sw=.4, extra='opacity=".5"'))
+    return "".join(out)
 
-def poly(pts, fill, sw=SW, extra=""):
-    d = " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
-    return f'<polygon points="{d}" fill="{fill}" stroke="{NAVY}" stroke-width="{sw}" stroke-linejoin="round" {extra}/>'
-
-def line(a, b, sw=SW, extra=""):
-    return f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{NAVY}" stroke-width="{sw}" stroke-linecap="round" {extra}/>'
-
-def box(x0, y0, z0, dx, dy, dz, top="#fff", left=B1, right=B2, sw=SW):
-    x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
-    return "".join([
-        poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], right, sw),
-        poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], left, sw),
-        poly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], top, sw),
-    ])
-
-def ellipse_top(x, y, z, r, fill, n=28):
-    return poly([P(x + r * cos(radians(i * 360 / n)), y + r * sin(radians(i * 360 / n)), z) for i in range(n)], fill)
-
-def cylinder(x, y, z0, r, h, fill_side, fill_top):
-    n = 28
-    side = [P(x + r * cos(radians(a)), y + r * sin(radians(a)), z0) for a in range(-45, 136, 6)]
-    side += [P(x + r * cos(radians(a)), y + r * sin(radians(a)), z0 + h) for a in range(135, -46, -6)]
-    return poly(side, fill_side) + ellipse_top(x, y, z0 + h, r, fill_top, n)
-
-def open_book(cx, cy, w, tilt, fill="#fff", spine=None):
-    """Flying open book seen in 2D: two pages meeting at a spine, wings slightly raised."""
-    t = radians(tilt)
-    def rot(px, py):
-        return (cx + px * cos(t) - py * sin(t), cy + px * sin(t) + py * cos(t))
-    h = w * 0.62
-    L = [rot(0, 0), rot(-w, -h * 0.62), rot(-w * 0.86, h * 0.42), rot(0, h * 0.9)]
-    Rr = [rot(0, 0), rot(w, -h * 0.62), rot(w * 0.86, h * 0.42), rot(0, h * 0.9)]
-    s = poly(L, fill, 0.5) + poly(Rr, fill if spine is None else spine, 0.5)
-    for k in (0.3, 0.55):                               # a couple of text lines per page
-        s += line(rot(-w * 0.15, h * k * 0.6), rot(-w * 0.75, -h * 0.35 + h * k * 0.6), 0.3, 'opacity=".55"')
-        s += line(rot(w * 0.15, h * k * 0.6), rot(w * 0.75, -h * 0.35 + h * k * 0.6), 0.3, 'opacity=".55"')
-    return s
-
-def page(cx, cy, w, tilt, fill="#fff"):
-    t = radians(tilt)
-    pts = [(-w / 2, -w * .35), (w / 2, -w * .45), (w / 2, w * .35), (-w / 2, w * .45)]
-    return poly([(cx + a * cos(t) - b * sin(t), cy + a * sin(t) + b * cos(t)) for a, b in pts], fill, 0.45)
+def pavilion(x, y, s):
+    """Small 정자 on a stone base: four posts and an upturned tiled roof."""
+    o = [path(f"M{x-26*s},{y} L{x+26*s},{y} L{x+22*s},{y-6*s} L{x-22*s},{y-6*s} Z", B2)]
+    for px in (-18, -6, 6, 18):
+        o.append(path(f"M{x+px*s},{y-6*s} L{x+px*s},{y-30*s}", sw=1.1))
+    o.append(path(f"M{x-24*s},{y-20*s} L{x+24*s},{y-20*s}", sw=.6))
+    o.append(path(f"M{x-40*s},{y-36*s} Q{x-30*s},{y-30*s} {x-20*s},{y-33*s} L{x+20*s},{y-33*s} Q{x+30*s},{y-30*s} {x+40*s},{y-36*s} "
+                  f"Q{x+26*s},{y-46*s} {x+12*s},{y-54*s} L{x-12*s},{y-54*s} Q{x-26*s},{y-46*s} {x-40*s},{y-36*s} Z", NAVY))
+    o.append(path(f"M{x-14*s},{y-54*s} Q{x},{y-60*s} {x+14*s},{y-54*s}", sw=1.2))
+    return "".join(o)
 
 def scene():
     s = []
-    # guide lines rising from the platform (thin, like a blueprint)
-    for x, y in [(0, 0), (100, 0), (0, 100)]:
-        a = P(x, y, 0)
-        s.append(line(a, (a[0], 25), 0.3, 'opacity=".35" stroke-dasharray="1.5 2.5"'))
-    # two-layer platform
-    s.append(box(-4, -4, -14, 108, 108, 6, top=B2, left=B2, right=B3))
-    s.append(box(0, 0, -8, 100, 100, 8, top="#fff", left=B1, right=B2))
-    # floor grid on platform top
-    for k in range(20, 100, 20):
-        s.append(line(P(k, 0, 0), P(k, 100, 0), 0.25, f'stroke="{BEIGE}" opacity=".7"'))
-        s.append(line(P(0, k, 0), P(100, k, 0), 0.25, f'stroke="{BEIGE}" opacity=".7"'))
-    # rug
-    s.append(poly([P(30, 52, 0.2), P(78, 52, 0.2), P(78, 88, 0.2), P(30, 88, 0.2)], B1, 0.4))
-    # bookshelf at the back (open side faces +y)
-    x0, y0, w, d, h = 34, 4, 50, 12, 52
-    s.append(box(x0, y0, 0, w, d, h, top="#fff", left="#fff", right=B2))
-    for k, z in enumerate([0, 13, 26, 39]):
-        s.append(line(P(x0, y0 + d, z + 1.5), P(x0 + w, y0 + d, z + 1.5), 0.45))
-        xs = x0 + 3
-        for j in range(9 if k % 2 == 0 else 7):
-            bw = [2.2, 3, 2.4, 2.8, 2][(j + k) % 5]
-            bh = [9, 10.5, 8, 10, 7.5][(j * 2 + k) % 5]
-            fill = [NAVY, BEIGE, "#fff", B3, BEIGE][(j + 2 * k) % 5]
-            if xs + bw > x0 + w - 3:
-                break
-            s.append(poly([P(xs, y0 + d, z + 1.5), P(xs + bw, y0 + d, z + 1.5),
-                           P(xs + bw, y0 + d, z + 1.5 + bh), P(xs, y0 + d, z + 1.5 + bh)], fill, 0.35))
-            xs += bw + (0.6 if j % 3 else 1.6)
-    # plant on the shelf top
-    s.append(cylinder(78, 10, h, 3, 4, B2, B1))
-    for dx, dz, ang in [(-5, 9, -30), (4, 10, 25), (0, 12, 0)]:
-        a = P(78, 10, h + 4)
-        s.append(f'<ellipse cx="{a[0] + dx * 1.4:.1f}" cy="{a[1] - dz * 1.4:.1f}" rx="3.2" ry="8" '
-                 f'transform="rotate({ang} {a[0] + dx * 1.4:.1f} {a[1] - dz * 1.4:.1f})" fill="#fff" stroke="{NAVY}" stroke-width="0.45"/>')
-    # desk
-    s.append(box(44, 24, 0, 2, 16, 20, top="#fff", left=B1, right=B2))
-    s.append(box(82, 24, 0, 2, 16, 20, top="#fff", left=B1, right=B2))
-    s.append(box(42, 22, 20, 44, 20, 2.2, top="#fff", left=B1, right=B2))
-    # things on the desk: lamp, open book, stack
-    s.append(box(48, 26, 22.2, 10, 7, 1.2, top=BEIGE, left=B3, right=B3))
-    s.append(box(49, 26.5, 23.4, 8, 6, 1.2, top="#fff"))
-    s.append(poly([P(62, 30, 22.4), P(72, 28, 22.4), P(73, 36, 22.4), P(63, 38, 22.4)], "#fff", 0.45))
-    s.append(line(P(67.5, 29, 22.6), P(68, 37, 22.6), 0.4))
-    s.append(cylinder(80, 27, 22.2, 2.2, 1, B2, "#fff"))
-    s.append(line(P(80, 27, 23.2), P(80, 27, 36), 0.6))
-    s.append(line(P(80, 27, 36), P(76, 31, 38), 0.6))
-    s.append(poly([P(73, 33, 34), P(78, 30, 40), P(76, 35, 41)], BEIGE, 0.45))
-    # chair
-    s.append(box(56, 46, 0, 1.6, 1.6, 12, top=B2)); s.append(box(66, 46, 0, 1.6, 1.6, 12, top=B2))
-    s.append(box(56, 56, 0, 1.6, 1.6, 12, top=B2)); s.append(box(66, 56, 0, 1.6, 1.6, 12, top=B2))
-    s.append(box(55, 45, 12, 13, 13, 2, top="#fff", left=B1, right=B2))
-    s.append(box(55, 56, 14, 13, 2, 14, top="#fff", left=B1, right=B2))
-    # lounge chair + side table on the left
-    s.append(box(6, 44, 0, 18, 20, 7, top=B1, left=B2, right=B3))
-    s.append(box(6, 44, 7, 4, 20, 11, top="#fff", left=B1, right=B2))
-    s.append(box(10, 44, 7, 14, 3.5, 6, top="#fff", left=B1, right=B2))
-    s.append(cylinder(15, 76, 0, 1, 10, B2, B2))
-    s.append(ellipse_top(15, 76, 10, 6, "#fff"))
-    s.append(box(12, 73, 10.2, 7, 5, 1.2, top=NAVY, left=NAVY, right=NAVY))
-    # plant pot on the floor
-    s.append(cylinder(10, 22, 0, 5, 9, B2, B1))
-    a = P(10, 22, 9)
-    for dx, ang, ry in [(-6, -35, 11), (6, 30, 12), (-1, -5, 14), (3, 12, 9)]:
-        s.append(f'<ellipse cx="{a[0] + dx:.1f}" cy="{a[1] - ry:.1f}" rx="4" ry="{ry:.1f}" '
-                 f'transform="rotate({ang} {a[0] + dx:.1f} {a[1] - ry * 0.2:.1f})" fill="#fff" stroke="{NAVY}" stroke-width="0.5"/>')
-    # book stack on the floor, front right
-    for i, (dx, f) in enumerate([(0, NAVY), (1.5, "#fff"), (0.5, BEIGE), (2, "#fff")]):
-        s.append(box(80 + dx, 72 - dx, i * 3, 14, 10, 3, top=f, left=B1 if f == "#fff" else f, right=B2 if f == "#fff" else f))
-    # open book lying on the rug
-    s.append(poly([P(36, 68, 0.6), P(46, 66, 0.6), P(47, 74, 0.6), P(37, 76, 0.6)], "#fff", 0.45))
-    s.append(poly([P(46, 66, 0.6), P(56, 66, 0.6), P(57, 74, 0.6), P(47, 74, 0.6)], "#fff", 0.45))
-    # flying books, getting smaller toward the upper right
-    flock = [(262, 196, 30, -8, BEIGE), (345, 168, 25, 7, "#fff"), (200, 150, 21, 10, "#fff"),
-             (412, 128, 21, -5, "#fff"), (290, 118, 19, -6, BEIGE), (370, 86, 16, 5, "#fff"),
-             (225, 80, 14, 8, "#fff"), (455, 68, 13, -10, BEIGE), (310, 58, 12, -4, "#fff"),
-             (160, 100, 11, -12, "#fff"), (400, 40, 10, 6, "#fff"), (255, 34, 9, 3, "#fff")]
-    for cx, cy, w, t, f in flock:
-        s.append(open_book(cx, cy, w, t, "#fff", None if f == "#fff" else f))
-    for cx, cy, w, t in [(305, 160, 8, 20), (238, 178, 7, 35), (378, 128, 7, -15), (330, 92, 6, 30),
-                         (180, 125, 6, -20), (445, 105, 6, 10), (275, 50, 5, -25), (430, 30, 5, 15)]:
-        s.append(page(cx, cy, w, t))
+    # moon behind everything
+    s.append(f'<circle cx="318" cy="176" r="62" fill="{B1}" stroke="{BEIGE}" stroke-width="1"/>')
+    s.append(f'<circle cx="318" cy="176" r="76" fill="none" stroke="{BEIGE}" stroke-width=".5" stroke-dasharray="2 4"/>')
+    # distant range (filled tint) and near range (white, outlined)
+    s.append(path("M118,372 L150,300 L176,322 L214,236 L246,284 L270,250 L300,300 L330,262 L364,318 L392,288 L420,372 Z", B2, .7))
+    s.append(path("M214,236 L222,262 M330,262 L336,282 M150,300 L156,318", sw=.5, extra='opacity=".6"'))
+    s.append(path("M96,384 C130,350 160,330 196,338 C224,344 240,322 262,328 C290,336 300,360 330,352 C356,346 380,322 404,330 C428,338 440,360 452,384 Z", "#fff", .9))
+    # hill ridges (light strokes)
+    for d in ["M140,362 C170,350 190,352 210,358", "M284,360 C300,352 316,356 330,364", "M372,350 C392,344 410,348 424,358"]:
+        s.append(path(d, sw=.5, extra='opacity=".55"'))
+    # river winding down into the book
+    s.append(path("M258,330 C250,346 274,352 262,366 C252,378 236,382 250,398", sw=.9, extra=f'stroke="{BEIGE}"'))
+    s.append(path("M270,330 C264,346 288,354 276,368 C266,380 256,386 268,400", sw=.6, extra=f'stroke="{BEIGE}"'))
+    s.append(pine(150, 372, 1.0))
+    s.append(pavilion(392, 336, .9))
+    # birds near the moon
+    for x, y, w in [(262, 150, 9), (280, 140, 6), (372, 122, 7)]:
+        s.append(path(f"M{x-w},{y-2} Q{x-w/2},{y-w/2} {x},{y} Q{x+w/2},{y-w/2} {x+w},{y-2}", sw=.8))
+    # open book
+    s.append(path("M250,404 Q150,376 40,398 L30,462 Q140,446 250,474 Q360,446 470,462 L460,398 Q350,376 250,404 Z", BEIGE, .9))
+    for k, f in [(10, B2), (6, B1), (0, "#fff")]:
+        s.append(path(f"M250,{398-k*.2} Q150,{368-k} 50,{388-k} L44,{452-k*.6} Q146,{436-k*.6} 250,{466-k*.2} Z", f, .8))
+        s.append(path(f"M250,{398-k*.2} Q350,{368-k} 450,{388-k} L456,{452-k*.6} Q354,{436-k*.6} 250,{466-k*.2} Z", f, .8))
+    s.append(path("M250,398 L250,466", sw=.9))
+    for i in range(5):
+        y = 400 + i * 10
+        s.append(path(f"M{72+i*1.5},{y} Q160,{y-12} 236,{y+8}", sw=.45, extra='opacity=".45"'))
+        s.append(path(f"M{428-i*1.5},{y} Q340,{y-12} 264,{y+8}", sw=.45, extra='opacity=".45"'))
+    # Hangul letters rising out of the book like scattered type
+    glyphs = [("ㄱ", 120, 286, 26, -12, NAVY), ("ㅎ", 86, 236, 20, 8, BEIGE), ("ㄴ", 150, 196, 22, 10, NAVY),
+              ("ㅅ", 112, 152, 17, -6, BEIGE), ("ㅁ", 186, 122, 18, 14, NAVY), ("ㅇ", 140, 96, 14, 0, BEIGE),
+              ("가", 214, 172, 15, -10, NAVY), ("말", 78, 120, 13, 6, NAVY), ("ㄷ", 232, 86, 13, -14, BEIGE),
+              ("ㅂ", 182, 58, 11, 10, NAVY), ("글", 112, 52, 12, -8, BEIGE), ("ㅈ", 250, 46, 10, 6, NAVY),
+              ("ㄹ", 430, 230, 18, 10, BEIGE), ("ㅊ", 452, 178, 14, -8, NAVY), ("ㅍ", 420, 120, 12, 12, BEIGE)]
+    for ch, x, y, sz, rot, col in glyphs:
+        s.append(f'<text x="{x}" y="{y}" font-size="{sz*1.45:.1f}" font-weight="{800 if col == NAVY and sz >= 18 else 400}" fill="{col}" font-family="NSL,나눔스퀘어" '
+                 f'transform="rotate({rot} {x} {y})" text-anchor="middle">{ch}</text>')
+    # a few loose dots trailing from the book to the letters
+    for x, y, r in [(176, 380, 1.4), (160, 350, 1.1), (138, 318, 1.6), (210, 300, 1), (196, 250, 1.3),
+                    (162, 228, 1), (232, 214, 1.2), (124, 186, 1), (204, 152, 1.1), (98, 196, 1)]:
+        s.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{BEIGE}"/>')
     return "".join(s)
 
 def build(out, title, school, subject):
     nm = f"file://{NM}/@kfonts/nanum-square"
-    svg = f'<svg viewBox="50 15 500 490" xmlns="http://www.w3.org/2000/svg">{scene()}</svg>'
+    svg = f'<svg viewBox="10 20 480 470" xmlns="http://www.w3.org/2000/svg">{scene()}</svg>'
     page_html = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <link rel="stylesheet" href="{nm}/index.css">
 <style>
