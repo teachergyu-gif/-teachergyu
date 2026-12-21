@@ -284,6 +284,12 @@ H8_LINKS = ["@kfonts/nanum-square-round/index.css", "@fontsource/ibm-plex-sans-k
 def h8(T):
     lav, deep, yel = "#A795D6", "#5E4E9E", "#F3E27A"
     lf, lw, bf, bw, body_f = H8_FONTS[os.environ.get("COVER_TF", "round")]
+    BADGES = {  # 과목 배지 모양
+        "pill": f"background:#EEE9FA;color:{deep};font:800 14pt/1 '{body_f}';padding:2.6mm 5.5mm;border-radius:10mm",
+        "outline": f"border:.45mm solid {lav};color:{deep};font:800 14pt/1 '{body_f}';padding:2.4mm 5.5mm;border-radius:10mm",
+        "solid": f"background:{deep};color:#fff;font:800 14pt/1 '{body_f}';padding:2.6mm 5.5mm;border-radius:10mm",
+        "yellow": f"background:{yel};color:{deep};font:800 14pt/1 '{body_f}';padding:2.6mm 5.5mm;border-radius:10mm",
+    }
     s, x0, y0 = 14, 34, 238
     letters = list("ㄱㅜㄱㅇㅓ")
     cols = []
@@ -309,8 +315,7 @@ def h8(T):
 .cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
 .tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(T['title'], 54, 6)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
 .tb div+div{{padding-left:22mm}} .tb b{{font:{bw} 1em '{bf}';color:{lav}}}
-.badge{{display:inline-block;vertical-align:middle;margin-left:4mm;width:12mm;height:12mm;border-radius:50%;background:{yel};
- font:800 7.5pt/12mm '{body_f}';text-align:center;color:#4A3F73;letter-spacing:0}}
+.badge{{display:inline-block;vertical-align:middle;margin-left:5mm;letter-spacing:.02em;white-space:nowrap;{BADGES[os.environ.get('COVER_BADGE', 'solid')]}}}
 .sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
 .bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:700 8.5pt '{body_f}';color:{deep}}}
 .bt img{{width:16mm}}"""
