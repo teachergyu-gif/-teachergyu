@@ -268,8 +268,22 @@ def h7(T):
 
 
 # ------------------------------------------------------------------ 8. 자모 계단과 리본  (그림자 큐브 + 연보라 리본)
+# title fonts for design 8: (light family, light weight, bold family, bold weight, body family)
+H8_FONTS = {
+    "noto": ("Noto Sans KR", 200, "Noto Sans KR", 700, "Noto Sans KR"),
+    "round": ("나눔스퀘어라운드", 300, "나눔스퀘어라운드", 800, "나눔스퀘어라운드"),
+    "plex": ("IBM Plex Sans KR", 200, "IBM Plex Sans KR", 700, "IBM Plex Sans KR"),
+    "gowun": ("Gowun Dodum", 400, "Jua", 400, "Gowun Dodum"),
+    "hahmlet": ("Hahmlet", 300, "Hahmlet", 700, "Noto Sans KR"),
+    "sunflower": ("Sunflower", 300, "Sunflower", 700, "Sunflower"),
+}
+H8_LINKS = ["@kfonts/nanum-square-round/index.css", "@fontsource/ibm-plex-sans-kr/200.css", "@fontsource/ibm-plex-sans-kr/700.css",
+            "@fontsource/jua/400.css", "@fontsource/sunflower/300.css", "@fontsource/sunflower/700.css"]
+
+
 def h8(T):
     lav, deep, yel = "#A795D6", "#5E4E9E", "#F3E27A"
+    lf, lw, bf, bw, body_f = H8_FONTS[os.environ.get("COVER_TF", "round")]
     s, x0, y0 = 14, 34, 238
     letters = list("ㄱㅜㄱㅇㅓ")
     cols = []
@@ -290,17 +304,17 @@ def h8(T):
     css = f"""
 .cv{{background:#fff}} .full{{position:absolute;inset:0;width:210mm;height:297mm}}
 .strip{{position:absolute;right:14mm;top:0;bottom:0;width:10mm;background:{lav}}}
-.vt{{position:absolute;right:16mm;top:120mm;writing-mode:vertical-rl;font:500 8pt/1.9 'Noto Sans KR';color:#fff;letter-spacing:.08em}}
+.vt{{position:absolute;right:16mm;top:120mm;writing-mode:vertical-rl;font:700 8pt/1.9 '{body_f}';color:#fff;letter-spacing:.08em}}
 .vt b{{background:{yel};color:#4A3F73;padding:1.2mm .6mm;font-weight:700}}
-.cap{{position:absolute;left:20mm;top:22mm;font:700 9pt 'Noto Sans KR';color:{deep}}} .cap span{{font-weight:300}}
-.tb{{position:absolute;left:20mm;top:32mm;width:150mm;font:200 {fit(T['title'], 54, 6)}pt/1.12 'Noto Sans KR';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
-.tb div+div{{padding-left:22mm}} .tb b{{font-weight:700;color:{lav}}}
+.cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
+.tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(T['title'], 54, 6)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
+.tb div+div{{padding-left:22mm}} .tb b{{font:{bw} 1em '{bf}';color:{lav}}}
 .badge{{display:inline-block;vertical-align:middle;margin-left:4mm;width:12mm;height:12mm;border-radius:50%;background:{yel};
- font:700 7.5pt/12mm 'Noto Sans KR';text-align:center;color:#4A3F73;letter-spacing:0}}
-.sub{{margin:5mm 0 0 22mm;font:300 14pt 'Noto Sans KR';color:{deep};letter-spacing:.06em}}
-.bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:500 8.5pt 'Noto Sans KR';color:{deep}}}
+ font:800 7.5pt/12mm '{body_f}';text-align:center;color:#4A3F73;letter-spacing:0}}
+.sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
+.bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:700 8.5pt '{body_f}';color:{deep}}}
 .bt img{{width:16mm}}"""
-    body = f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b>　{e(T['subject'])} 핵심 개념 · {SLOGAN}</div>
+    body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b>　{e(T['subject'])} 핵심 개념 · {SLOGAN}</div>
 <div class="cap">{SERIES}<span>　{e(T['subject'])}, 생각의 힘을 키우다</span></div>
 <div class="tb"><div>{e(a or b)}</div>{f'<div><b>{e(b)}</b><span class="badge">{e(T["subject"])}</span></div>' if a else f'<div><span class="badge">{e(T["subject"])}</span></div>'}<div class="sub">{e(T['school'])}</div></div>
 <div class="bt"><img src="{LOGO}"><span>{TEACHER} 지음</span></div>"""
