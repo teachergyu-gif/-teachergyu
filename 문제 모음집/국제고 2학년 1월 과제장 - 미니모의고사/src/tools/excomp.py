@@ -22,7 +22,9 @@ F_GT = fitz.Font(fontfile=FD + 'NanumGothic.ttf')
 F_SQ = fitz.Font(fontfile=FD + 'NanumSquareB.ttf')
 F_SQEB = fitz.Font(fontfile=FD + 'NanumSquareEB.ttf')
 F_NUM = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
-F_CJK = fitz.Font(fontfile='/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc') if os.path.exists('/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc') else F_MJ
+# 한자: 나눔명조 옛한글(TrueType, 한자 포함, 본문 나눔명조와 같은 꼴). 마지막에 쓴 글자만 남기므로(subset_fonts) 가벼움
+_CJK = '/usr/share/fonts/truetype/nanum/NanumMyeongjo-YetHangul.ttf'
+F_CJK = fitz.Font(fontfile=_CJK) if os.path.exists(_CJK) else F_MJ
 DOCS = {'B': fitz.open(M + 'in/bimun.pdf'), 'M': fitz.open(M + 'in/munhak.pdf'), 'G': fitz.open(M + 'in/grammar.pdf')}
 RL = {'B': json.load(open(M + 'RB.json')), 'M': json.load(open(M + 'RM.json'))}
 RANGE = {'B': (126, 268), 'M': (197, 407)}

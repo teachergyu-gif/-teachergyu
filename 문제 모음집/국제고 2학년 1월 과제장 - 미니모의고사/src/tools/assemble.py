@@ -25,6 +25,7 @@ k = A4.height / 1116.84; w = 771 * k; x0 = (A4.width - w) / 2
 for i in range(N):
     p = out.new_page(width=A4.width, height=A4.height)
     p.show_pdf_page(fitz.Rect(x0, 0, x0 + w, A4.height), body, i)
+out.subset_fonts()   # 넣은 글꼴은 쓴 글자만 남김(파일이 가볍고 화면에서 빨리 그려짐)
 out.set_metadata({'title': TITLE, 'author': '이재규T', 'creator': 'RICH ACADEMY'})
 out.save(OUT, garbage=4, deflate=True, use_objstms=1)
 print('ok', OUT, len(out), 'pages')

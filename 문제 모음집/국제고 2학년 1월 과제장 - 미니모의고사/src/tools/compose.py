@@ -1,6 +1,7 @@
 """매일 미니모의고사: 원본 월간지(비문학·문학)·문법 N제의 조각을 회별 2단 쪽에 배치(771×1117pt, 원본 월간지 판형)"""
 import json, re, sys, os
 import pymupdf as fitz
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import slim  # 잘라 붙일 때 바깥 내용 지우기(문제 쪽을 가볍게)
 M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
 sys.path.insert(0, M); sys.path.insert(0, M + 'tools')
 from sel import plan
