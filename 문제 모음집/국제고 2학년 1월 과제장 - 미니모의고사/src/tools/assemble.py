@@ -2,10 +2,10 @@
 import sys, subprocess, pymupdf as fitz
 M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
 OUT = sys.argv[1]
-TITLE = '매일 미니모의고사 1권'
+TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
 subprocess.run(['python3', '-I', '/home/user/-teachergyu/문제 모음집/고2 교육청 주간지/src/cover.py', M + 'out/cover.pdf', TITLE], check=True)
 F = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf')
-body = fitz.open(M + 'out/q.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
+body = fitz.open(M + 'out/q2.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
 N = len(body)
 for i, p in enumerate(body):
     n = i + 1

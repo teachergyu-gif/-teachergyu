@@ -1,4 +1,4 @@
-"""매일 미니모의고사 해설 파트: 원본 월간지 해설(비문학·문학)은 해설 블록을 잘라 번호만 바꿔 붙이고,
+"""미니모의고사 해설 파트: 원본 월간지 해설(비문학·문학)은 해설 블록을 잘라 번호만 바꿔 붙이고,
 문법 N제 해설은 같은 모양(나눔명조 10.1pt, 줄 간격 17.6pt, 내어쓰기)으로 새로 짬.
 쪽 틀은 원본 해설 쪽(쪽 번호 · RICH ACADEMY · 이재규T 머리). 회마다 새 쪽에서 시작, 맨 앞에 전체 빠른 정답.
 출력: out/a.pdf (+ out/a.pdf.json: 회별 쪽)"""
@@ -192,22 +192,25 @@ def resolve_fix(book, u, fixes):
         idx = list(range(hit, end + 1))
         words = ' '.join(T[i] for i in idx).replace(old, new).split(' ')
         sz = L[hit]['sz']; sp = F_MJ.text_length(' ', sz)
-        res = {}; k = 0
-        for n_, i in enumerate(idx):
-            avail = right(L[i]) - L[i]['x0']
-            if n_ == len(idx) - 1:
-                res[i] = ' '.join(words[k:]); break
-            cur = []
-            while k < len(words):
-                trial = cur + [words[k]]
-                if _w(''.join(trial), sz) + sp * 0.85 * (len(trial) - 1) <= avail or not cur:
-                    cur = trial; k += 1
-                else: break
-            res[i] = ' '.join(cur)
-            # 남은 낱말이 원래 나머지 줄과 같으면 여기서 멈춤
-            rest = ' '.join(words[k:])
-            if rest == ' '.join(T[j] for j in idx[n_ + 1:]):
-                break
+        for fac in (1.0, 1.02, 1.04, 1.06, 1.08):    # 마지막 줄이 넘치면 앞줄들을 조금씩 좁혀 담음
+            res = {}; k = 0
+            for n_, i in enumerate(idx):
+                avail = (right(L[i]) - L[i]['x0']) * fac
+                if n_ == len(idx) - 1:
+                    res[i] = ' '.join(words[k:]); break
+                cur = []
+                while k < len(words):
+                    trial = cur + [words[k]]
+                    if _w(''.join(trial), sz) + sp * 0.85 * (len(trial) - 1) <= avail or not cur:
+                        cur = trial; k += 1
+                    else: break
+                res[i] = ' '.join(cur)
+                # 남은 낱말이 원래 나머지 줄과 같으면 여기서 멈춤
+                rest = ' '.join(words[k:])
+                if rest == ' '.join(T[j] for j in idx[n_ + 1:]):
+                    break
+            li = max(res); lw = [w for w in res[li].split(' ') if w]
+            if _w(''.join(lw), sz) + sp * (len(lw) - 1) <= right(L[li]) - L[li]['x0']: break
         ks = sorted(res)
         if len(ks) > 1 and not res[ks[-1]].strip():
             pw = res[ks[-2]].split(' '); res[ks[-2]] = ' '.join(pw[:-1]); res[ks[-1]] = pw[-1]
@@ -227,6 +230,7 @@ def retype(C, tr, l, text):
     width = right - x0
     gap = (width - sum(wl)) / max(1, len(ws) - 1) if just else sp
     sx = 1.0
+    if not just and sum(wl) + sp * (len(ws) - 1) > width: gap = sp * 0.85 - 1e-6
     if gap < sp * 0.85:
         gap = sp * 0.85
         sx = min(1.0, width / (sum(wl) + gap * (len(ws) - 1)))
@@ -403,6 +407,9 @@ def g_paras(key, ans):
         if p == '[오답풀이]': out.append(('wr', p)); first = False; continue
         # 문단 안의 ㄱ.~ㄹ. 항목을 나눔
         bits = [b for b in re.split(r'(?<=[.다])\s*(?=[ㄱ-ㅎ]\.\s)', p) if b.strip()]
+        if not first:   # 오답풀이에서 붙어 있는 ②~⑤ 항목을 나눔(원본에 번호 뒤 띄어쓰기가 없는 경우)
+            bits = [x for b in bits for x in re.split(r'(?<=\.)\s*(?=[①-⑤])', b) if x.strip()]
+            bits = [re.sub(r'^([①-⑤])(?=\S)', r'\1 ', b) for b in bits]
         for b in bits:
             if first:
                 if not ITEM.match(b): b = f'{ans} {b}'
@@ -457,7 +464,7 @@ def round_title(C, h):
     x0, x1 = COLX[C.col][0] + 40, COLX[C.col][1] - 9
     y = C.y
     C.page.draw_rect(fitz.Rect(x0, y, x1, y + 26), color=None, fill=NAVY)
-    t = f'제{h["no"]}회 정답 및 해설'
+    t = f'{h["no"]}회차 정답 및 해설'
     tw = fitz.TextWriter(C.page.rect, color=(1, 1, 1)); tw.append((x0 + 10, y + 18), t, font=F_SQEB, fontsize=13); tw.write_text(C.page)
     y += 32
     cw = (x1 - x0) / 5; rh = 18
@@ -482,7 +489,7 @@ def quick_all(C, X):
     p.draw_rect(fitz.Rect(x0, y, x1, y + 30), color=None, fill=NAVY)
     t = '빠른 정답'
     tw = fitz.TextWriter(p.rect, color=(1, 1, 1)); tw.append((x0 + 12, y + 21), t, font=F_SQEB, fontsize=15); tw.write_text(p)
-    s = '매일 미니모의고사 제1회 ~ 제20회'
+    s = '국제고 2학년 1월 과제장 - 미니모의고사 1회차 ~ 15회차'
     tw = fitz.TextWriter(p.rect, color=BEIGE); w = F_SQ.text_length(s, 10.5); tw.append((x1 - 12 - w, y + 19.5), s, font=F_SQ, fontsize=10.5); tw.write_text(p)
     y += 44
     c0 = 66.0; cw = (x1 - x0 - c0) / 15; rh = 33.0
@@ -491,7 +498,7 @@ def quick_all(C, X):
     tw = fitz.TextWriter(p.rect, color=NAVY)
     for j in range(15):
         s = str(j + 1); w = F_SQ.text_length(s, 10.5); tw.append((x0 + c0 + j * cw + (cw - w) / 2, y + 16), s, font=F_SQ, fontsize=10.5)
-    s = '회'; w = F_SQ.text_length(s, 10.5); tw.append((x0 + (c0 - w) / 2, y + 16), s, font=F_SQ, fontsize=10.5)
+    s = '회차'; w = F_SQ.text_length(s, 10.5); tw.append((x0 + (c0 - w) / 2, y + 16), s, font=F_SQ, fontsize=10.5)
     tw.write_text(p)
     # 구역 표시(비문학 1~4, 문학 5~12, 문법 13~15)
     y += 24
@@ -500,7 +507,7 @@ def quick_all(C, X):
         p.draw_rect(fitz.Rect(x0, cy, x1, cy + rh), color=BEIGE, fill=None, width=0.6)
         p.draw_rect(fitz.Rect(x0, cy, x0 + c0, cy + rh), color=BEIGE, fill=BEIGE_L, width=0.6)
         tw = fitz.TextWriter(p.rect, color=NAVY)
-        s = f'제{h["no"]}회'; w = F_SQ.text_length(s, 10.5); tw.append((x0 + (c0 - w) / 2, cy + 21), s, font=F_SQ, fontsize=10.5)
+        s = f'{h["no"]}회차'; w = F_SQ.text_length(s, 10.5); tw.append((x0 + (c0 - w) / 2, cy + 21), s, font=F_SQ, fontsize=10.5)
         tw.write_text(p)
         tw = fitz.TextWriter(p.rect, color=INK)
         for it in h['items']:
@@ -516,17 +523,28 @@ def build(p0):
     C = Comp(p0)
     C.new_page(); quick_all(C, X)
     meta = []
+    global GAP
     for h in X:
-        C.new_page()
-        start = C.pno()
-        round_title(C, h)
-        for it in h['items']:
-            src = it['src']
-            if src[0] in 'BM':
-                u = put_src(C, src[0], int(src[1:]), it['no'])
-                assert u['ans'] == it['ans'], (h['no'], it)
-            else:
-                put_g(C, src[1:], it['no'], it['ans'])
+        # 회 해설 마지막 쪽에 몇 줄만 넘어가면 문항 사이 간격을 줄여 다시 짠다
+        for gap in (30.0, 20.0, 14.0, 10.0):
+            GAP = gap
+            n0 = len(C.out); f0 = len(C.fixlog)
+            C.new_page()
+            start = C.pno()
+            round_title(C, h)
+            for it in h['items']:
+                src = it['src']
+                if src[0] in 'BM':
+                    u = put_src(C, src[0], int(src[1:]), it['no'])
+                    assert u['ans'] == it['ans'], (h['no'], it)
+                else:
+                    put_g(C, src[1:], it['no'], it['ans'])
+            short = C.col == 0 and C.y < TOP + 150 and C.pno() > start
+            if not short or gap == 10.0: break
+            print('retry', h['no'], 'gap', gap, 'y', round(C.y))
+            C.out.delete_pages(range(n0, len(C.out))); del C.fixlog[f0:]
+            C.page = C.out[-1] if len(C.out) else None
+        GAP = 30.0
         meta.append(dict(no=h['no'], pages=[start, C.pno()]))
     C.out.save(M + 'out/a.pdf', garbage=3, deflate=True)
     json.dump(C.fixlog, open(M + 'out/fixlog.json', 'w'), ensure_ascii=False, indent=0)
