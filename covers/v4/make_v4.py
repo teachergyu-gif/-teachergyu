@@ -321,7 +321,7 @@ def h8(T):
 .bt img{{width:16mm}}"""
     body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school'])}</b>　{e(T['subject'])} 핵심 개념 · {SLOGAN}</div>
 <div class="cap">{SERIES}<span>　{e(T['subject'])}, 생각의 힘을 키우다</span></div>
-<div class="tb"><div>{e(a or b)}</div>{f'<div><b>{e(b)}</b><span class="badge">{e(T["subject"])}</span></div>' if a else f'<div><span class="badge">{e(T["subject"])}</span></div>'}<div class="sub">{e(T['school'])}</div></div>
+<div class="tb"><div>{f'<b>{e(b)}</b>' if not a else e(a)}</div>{f'<div><b>{e(b)}</b></div>' if a else ''}<div class="sub">{e(T['school'])}</div></div>
 <div class="bt"><img src="{LOGO}"><span>{TEACHER} 지음</span></div>"""
     return css, body
 
