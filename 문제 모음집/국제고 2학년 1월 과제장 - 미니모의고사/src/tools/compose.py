@@ -42,7 +42,8 @@ CAP, CAP_LAST = 70.0, 26.0     # 단 남는 공간을 문항 사이에 나눌 �
 
 class Composer:
     """그리기를 단마다 모아 두었다가 단을 닫을 때 남는 공간을 문항 사이 간격에 나눠 그린다"""
-    def __init__(self):
+    def __init__(self, off=0):
+        self.off = off      # 쪽 번호 = 이 문서 안 쪽 순서 + off
         self.out = fitz.open(); self.page = None; self.col = 1; self.y = 0; self.top = TOP
         self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP; self.gsum = 0.0
         self.after_label = False
@@ -57,10 +58,10 @@ class Composer:
     def op(self, fn): self.ops.append((self.seg, fn))
     def gap(self, g):
         self.y += g; self.seg += 1; self.nstretch += 1; self.gsum += g
-    def new_page(self, first=False, title=None, cap=CAP):
+    def new_page(self, first=False, title=None, cap=CAP, memo=False):
         self.flush(cap)
         p = self.out.new_page(width=W, height=H)
-        n = len(self.out)
+        n = len(self.out) + self.off
         src = DOCS['B']
         if first:
             p.show_pdf_page(fitz.Rect(0, 0, W, 186), src, 0, clip=fitz.Rect(0, 0, W, 186))
@@ -86,8 +87,21 @@ class Composer:
             tw.write_text(p)
             self.top = TOP
             p.draw_line((52.44, HLINE_Y), (718.56, HLINE_Y), color=(0, 0, 0), width=LW)
-            p.draw_line((DIV_X, HLINE_Y), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
+            if not memo: p.draw_line((DIV_X, HLINE_Y), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
         self.page = p; self.col = 0; self.y = self.top
+    def memo_page(self):
+        """회차가 홀수 쪽에서 시작하도록 앞에 넣는 MEMO 쪽(머리는 다른 쪽과 같고, 남색 'MEMO' 띠와 베이지 줄)"""
+        self.new_page(cap=CAP_LAST, memo=True)
+        p = self.page; x0, x1 = 52.44, 718.56; y0 = TOP + 12; h = 32.0
+        p.draw_rect(fitz.Rect(x0, y0, x0 + 110, y0 + h), color=None, fill=NAVY)
+        tw = fitz.TextWriter(p.rect, color=(1, 1, 1))
+        w = FONT_SQEB.text_length('MEMO', 17); tw.append((x0 + 55 - w / 2, y0 + 22.5), 'MEMO', font=FONT_SQEB, fontsize=17)
+        tw.write_text(p)
+        p.draw_line((x0 + 110, y0 + h), (x1, y0 + h), color=NAVY, width=0.9)
+        y = y0 + h + 38
+        while y <= BOT - 4:
+            p.draw_line((x0, y), (x1, y), color=BEIGE, width=0.5); y += 36
+        self.y = BOT
     def next_col(self, cap=CAP):
         if self.col == 0:
             self.flush(cap); self.col = 1; self.y = self.top
@@ -154,11 +168,12 @@ class Composer:
         t = f'{n}.'; w = FONT_NUM.text_length(t, FS_NUM); qx = QNX[self.col]
         ny0, ny1 = lay['yl']
         vs = [r.x0 for r, wd, tp in frames.drawings(DOCS[book], s['pg']) if (r.width < 1.5 or tp == 's') and 4 < r.height < 40
-              and r.y0 < ny1 and r.y1 > ny0 and lay['nx'] + 3 < r.x0 < lay['tx'] + 1]
+              and r.y0 < ny1 and r.y1 > ny0 and lay['xn1'] - 1.0 <= r.x0 < lay['tx'] + 1]
         anchor = min(vs) if vs else lay['tx']
         new_a = qx + w + NUM_SP + (1.0 if vs else 0.0)          # 출력에서 발문(또는 상자) 시작
         new_tx = new_a + (lay['tx'] - anchor) * sc
         ya, yb = lay['first']; xa = lay['xn1'] + 0.6
+        if vs: xa = min(xa, anchor - 0.5)      # 상자 왼쪽 선까지 포함
         ytop = self.y
         self.place_x(book, s, ya, yb, xa, sx1, new_a - (anchor - xa) * sc, 1.0, gs)
         bl = ytop + (lay['base'] - ya) * sc
@@ -281,6 +296,7 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
             orphan = bi == len(blocks) - 1 and 0 < yend - ya - free <= 22 and C.y > C.top + 1
             if yend - ya <= free + 0.5 or orphan:
                 if orphan: FIT_LOG.append((key, 'orphan', round(yend - ya - free, 1)))
+                seam_fix(C, book, s, ya)
                 PIECES.append((len(C.out), C.col, C.y, C.y + yend - ya, book, s['pg'], s['col'], ya, yend))
                 tr = C.place(book, s, ya, yend, erase=er)
                 FT.raw(s, ya, yend, tr)
@@ -293,6 +309,7 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
                     nc(); continue
                 raise RuntimeError('cannot split')
             c = max(cand)
+            seam_fix(C, book, s, ya)
             PIECES.append((len(C.out), C.col, C.y, C.y + c - ya, book, s['pg'], s['col'], ya, c))
             tr = C.place(book, s, ya, c, erase=er)
             FT.raw(s, ya, c, tr)
@@ -371,6 +388,16 @@ class FrameTrack:
                 for x, a, b in fills: page.draw_line((x, a + dy), (x, b + dy), color=(0, 0, 0), width=0.36)
             C.op(fn)
 FILL_LOG = []
+# 원본 쪽이 바뀌는 이음매에서 끊기는 [A] 괄호 세로줄: (앞 조각 원본, 뒤 조각 원본) → [출력 x]
+SEAM_LINES = {(('M', 86, 1), ('M', 87, 0)): [416.65]}     # 4회차 엄마의 말뚝 [A]
+def seam_fix(C, book, s, ya):
+    if not PIECES: return
+    q = PIECES[-1]
+    if q[0] != len(C.out) or q[1] != C.col or abs(q[3] - C.y) > 0.5: return
+    for x in SEAM_LINES.get(((q[4], q[5], q[6]), (book, s['pg'], s['col'])), []):
+        y = C.y
+        C.op(lambda page, dy, x=x, y=y: page.draw_line((x, y - 2.6 + dy), (x, y + 2.6 + dy), color=(0, 0, 0), width=0.36))
+        FILL_LOG.append((len(C.out), C.col, [('seam', x, round(y, 1))]))
 HANG_LOG = []
 NOLAY = []
 PIECES = []
@@ -435,12 +462,15 @@ def g_order(C, keys):
         res[gs] = min((sim(p, gs), p) for p in itertools.permutations(keys))
     return list(res[GS][1]), GS     # 문법도 늘 같은 크기(1.4배)
 
-def build(only=None):
+def build(only=None, part=False):
+    """part: 목차 없이 이 회차(들)만, 첫 쪽을 홀수(1쪽)로 짬 — par.py가 회차별로 동시에 짜서 합침"""
     C = Composer(); meta = []
-    C.new_page(first=True, title=TITLE)        # 1쪽: 목차(뒤에 toc.py로 채움)
+    if not part: C.new_page(first=True, title=TITLE)        # 1쪽: 목차(뒤에 toc.py로 채움)
     for r in plan():
         if only and r['no'] not in only: continue
         n = 1; items = []
+        if r['no'] != 1 and (len(C.out) + C.off + 1) % 2 == 0:   # 2회차부터는 홀수 쪽에서 시작(앞에 MEMO 쪽)
+            C.memo_page()
         C.new_page(cap=CAP_LAST)
         p_start = len(C.out)
         nq = sum(b - a + 1 for k in ('bi', 'po', 'pr') for a, b in [r[k][1]]) + 3
@@ -466,12 +496,13 @@ def build(only=None):
     C.flush(CAP_LAST)
     return C, meta
 if __name__ == '__main__':
-    only = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else None
-    C, meta = build(only)
-    C.out.save(sys.argv[1], garbage=3, deflate=True)
-    json.dump(meta, open(sys.argv[1] + '.json', 'w'), ensure_ascii=False, indent=1)
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    only = [int(x) for x in args[1].split(',')] if len(args) > 1 else None
+    C, meta = build(only, part='--part' in sys.argv)
+    C.out.save(args[0], garbage=3, deflate=True)
+    json.dump(meta, open(args[0] + '.json', 'w'), ensure_ascii=False, indent=1)
     print('pages', len(C.out), [ (m['no'], m['pages']) for m in meta])
-    json.dump(PIECES, open(sys.argv[1] + '.pieces.json', 'w'))
+    json.dump(PIECES, open(args[0] + '.pieces.json', 'w'))
     print('fit', FIT_LOG)
-    json.dump(FILL_LOG, open(sys.argv[1] + '.fill.json', 'w'))
+    json.dump(FILL_LOG, open(args[0] + '.fill.json', 'w'))
     print('hang', HANG_LOG, 'nolay', NOLAY)
