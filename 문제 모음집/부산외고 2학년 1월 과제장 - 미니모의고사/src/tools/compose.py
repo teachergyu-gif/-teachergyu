@@ -48,13 +48,14 @@ class Composer:
         self.off = off      # 쪽 번호 = 이 문서 안 쪽 순서 + off
         self.out = fitz.open(); self.page = None; self.col = 1; self.y = 0; self.top = TOP
         self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP; self.gsum = 0.0
-        self.after_label = False
+        self.after_label = False; self.snug = False
     def flush(self, cap=CAP):
         if self.page is None: return
         slack = BOT - self.y
         # 남는 공간: 문항 사이 간격과 단 아래 여백이 같아지게(간격 = 기본 간격 + e, 아래 = slack - n*e)
         n = self.nstretch
         e = max(0.0, (slack - self.gsum / n) / (n + 1)) if n else 0.0
+        if self.snug: e = min(e, SNUG_E); self.snug = False      # 이 단은 조금만 늘임(문항을 위로 붙이고 아래 여백은 남김)
         for seg, fn in self.ops: fn(self.page, seg * e)
         self.ops = []; self.seg = 0; self.nstretch = 0; self.gsum = 0.0
     def op(self, fn): self.ops.append((self.seg, fn))
@@ -301,7 +302,7 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
             free = C.free()
             er = C.head_erase(u['label']) if first and head else ()
             # 지문 끝 한 줄(각주 등)만 넘어가면 아래 여백을 조금 써서 같은 단에 둔다
-            orphan = bi == len(blocks) - 1 and 0 < yend - ya - free <= 22 and C.y > C.top + 1
+            orphan = bi == len(blocks) - 1 and 0 < yend - ya - free <= 22 and C.y > C.top + 1 and key not in NO_ORPHAN
             if yend - ya <= free + 0.5 or orphan:
                 if orphan: FIT_LOG.append((key, 'orphan', round(yend - ya - free, 1)))
                 seam_fix(C, book, s, ya)
@@ -476,6 +477,11 @@ def g_order(C, keys):
 # 넘어가면: 앞 세트의 문항을 펼침면 끝(오른쪽 쪽 오른쪽 단)까지 나눠 채우고, 이 세트는 다음 짝수 쪽 왼쪽 단에서 시작.
 START = None
 SPREAD_LOG = []
+# 사용자 요청(2, 4, 6, 8, 10회차 5번): 이 세트 첫 문항이 든 단은 늘이지 않음(지문 바로 아래에 붙임, 아래 여백 많아도 됨)
+SNUG = {(2, 1), (4, 1), (6, 1), (8, 1), (10, 1)}       # (회, 세트 번호: 0 비문학, 1 운문, 2 산문)
+SNUG_E = 16.0                      # 그 단 간격에 더하는 최대(기본 24pt → 40pt)
+BRK_OVERRIDE = {(2, 1): {7}}       # 2회차: 5, 6번 같은 단, 7번은 다음 단(그다음 단은 비움)
+NO_ORPHAN = {'M134'}               # 10회차 5~7번 지문: 끝 줄을 아래 여백에 넣지 않고 다음 단으로
 def snap(C):
     st = {k: (list(v) if isinstance(v, list) else v) for k, v in C.__dict__.items() if k not in ('out', 'page')}
     return dict(b=C.out.tobytes(), st=st, logs=[len(L) for L in (PIECES, FILL_LOG, FIT_LOG, HANG_LOG, NOLAY)])
@@ -525,11 +531,12 @@ def place_sets(C, rno, sets):
             starts[i] = START
             snapQ[i] = snap(C)
         skip = False
-        brk = qb[i] if i in qb else {q for (rr, q) in FORCE_BREAK if rr == rno}
+        brk = BRK_OVERRIDE.get((rno, i)) or (qb[i] if i in qb else {q for (rr, q) in FORCE_BREAK if rr == rno})
         for j, u in enumerate(S['U'][1:]):
             q = S['n0'] + j
             if q in brk and C.y > C.top + 1: C.next_col(cap=(BOT - C.y) / 2)
             put_unit(C, S['bk'], u, n=q)
+            if j == 0 and (rno, i) in SNUG: C.snug = True
         sp, scol, stop = starts[i]; ep = len(C.out) + C.off
         if rno != 1 and i > 0 and i not in defer and sp // 2 != ep // 2 and not (sp % 2 == 0 and scol == 0 and stop):
             psp = starts[i - 1][0]
@@ -537,6 +544,7 @@ def place_sets(C, rno, sets):
             T = psp // 2 * 2 + 1
             bk = plan_breaks(C, sets[i - 1], T)
             SPREAD_LOG.append((rno, sets[i]['n0'], 'defer', sp, ep, 'prev breaks', sorted(bk) if bk is not None else None))
+            if (rno, i - 1) in BRK_OVERRIDE: bk = BRK_OVERRIDE[(rno, i - 1)]
             if bk is not None: qb[i - 1] = bk
             defer.add(i); i -= 1; skip = True
             continue

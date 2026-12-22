@@ -2,7 +2,7 @@
 문법 N제 해설은 같은 모양(나눔명조 10.1pt, 줄 간격 17.6pt, 내어쓰기)으로 새로 짬.
 쪽 틀은 원본 해설 쪽(쪽 번호 · RICH ACADEMY · 이재규T 머리). 회마다 새 쪽에서 시작, 맨 앞에 전체 빠른 정답.
 출력: out/a.pdf (+ out/a.pdf.json: 회별 쪽)"""
-import json, re, sys, os
+import os, json, re, sys, os
 import numpy as np, pymupdf as fitz
 M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
 W, H = 771.0, 1116.84
@@ -609,7 +609,7 @@ def quick_all(C, X):
     p.draw_rect(fitz.Rect(x0, y, x1, y + 30), color=None, fill=NAVY)
     t = '빠른 정답'
     tw = fitz.TextWriter(p.rect, color=(1, 1, 1)); tw.append((x0 + 12, y + 21), t, font=F_SQEB, fontsize=15); tw.write_text(p)
-    s = '부산외고 2학년 1월 과제장 - 미니모의고사 1회차 ~ 15회차'
+    s = os.environ.get('MG_TITLE', '부산외고 2학년 1월 과제장 - 미니모의고사') + ' 1회차 ~ 15회차'
     tw = fitz.TextWriter(p.rect, color=BEIGE); w = F_SQ.text_length(s, 10.5); tw.append((x1 - 12 - w, y + 19.5), s, font=F_SQ, fontsize=10.5); tw.write_text(p)
     y += 44
     c0 = 66.0; cw = (x1 - x0 - c0) / 15; rh = 33.0
