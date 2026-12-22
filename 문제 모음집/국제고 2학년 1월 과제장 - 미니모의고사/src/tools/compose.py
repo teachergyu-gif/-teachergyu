@@ -259,6 +259,9 @@ def put_unit(C, book, u, n=None, head=None, gap=GAP_Q, gs=GS, key=None, last=Fal
             C.next_col()       # 지문은 언제나 단 맨 위에서 시작
         else:
             C.gap(gap)
+    if u['kind'] == 'passage':
+        global START
+        START = (len(C.out) + C.off, C.col, C.y <= C.top + LABEL_GAP + 1)
     if u['kind'] != 'passage':
         lay = stem.layout(book, u) if n is not None else None
         for si, s in enumerate(strips):
@@ -467,6 +470,79 @@ def g_order(C, keys):
         res[gs] = min((sim(p, gs), p) for p in itertools.permutations(keys))
     return list(res[GS][1]), GS     # 문법도 늘 같은 크기(1.4배)
 
+# ---------- 펼침면 규칙(2회차부터) ----------
+# 책으로 펼치면 짝수 쪽이 왼쪽, 홀수 쪽이 오른쪽. 지문 세트(지문 + 그 문항)는 지문이 시작한 펼침면 안에서 끝나야 한다
+# (오른쪽 쪽에서 시작한 지문의 문항이 다음 장으로 넘어가면 지문을 보려고 앞 장으로 넘겨야 하므로).
+# 넘어가면: 앞 세트의 문항을 펼침면 끝(오른쪽 쪽 오른쪽 단)까지 나눠 채우고, 이 세트는 다음 짝수 쪽 왼쪽 단에서 시작.
+START = None
+SPREAD_LOG = []
+def snap(C):
+    st = {k: (list(v) if isinstance(v, list) else v) for k, v in C.__dict__.items() if k not in ('out', 'page')}
+    return dict(b=C.out.tobytes(), st=st, logs=[len(L) for L in (PIECES, FILL_LOG, FIT_LOG, HANG_LOG, NOLAY)])
+def restore(C, S):
+    C.out = fitz.open('pdf', S['b']); C.page = C.out[-1] if len(C.out) else None
+    for k, v in S['st'].items(): setattr(C, k, list(v) if isinstance(v, list) else v)
+    for L, k in zip((PIECES, FILL_LOG, FIT_LOG, HANG_LOG, NOLAY), S['logs']): del L[k:]
+def to_even(C):
+    C.next_col()
+    while not ((len(C.out) + C.off) % 2 == 0 and C.col == 0): C.next_col()
+def plan_breaks(C, S, T):
+    """앞 세트 문항을 지금 자리부터 T쪽 오른쪽 단까지의 단에 나눔: 뒤 단마다 한 문항 이상, 앞 단에 되도록 많이(넘기는 문항을 가장 적게)"""
+    P = len(C.out) + C.off
+    cols = [(P, C.col)]
+    while cols[-1] != (T, 1):
+        pg, c = cols[-1]; cols.append((pg, 1) if c == 0 else (pg + 1, 0))
+        if len(cols) > 8: return None
+    hs = [sum(x['y1'] - x['y0'] for x in u['strips']) for u in S['U'][1:]]
+    m, K = len(hs), len(cols)
+    def fits(grp, y0, top):
+        if not grp: return True
+        y = y0
+        for h in grp:
+            if y > top + 1: y += GAP_Q
+            y += h
+        return y <= BOT + 0.5
+    best = None
+    import itertools
+    for cuts in itertools.combinations(range(0, m + 1), K - 1):      # 단 경계(앞 단 끝 문항 수)
+        if list(cuts) != sorted(cuts): continue
+        b = [0] + list(cuts) + [m]
+        grps = [hs[b[k]:b[k + 1]] for k in range(K)]
+        if any(not g for g in grps[1:]) and m >= K - 1: continue
+        if not fits(grps[0], C.y, C.top) or not all(fits(g, TOP, TOP) for g in grps[1:]): continue
+        key = tuple(len(g) for g in grps)
+        if best is None or key > best[0]: best = (key, b)
+    if os.environ.get('SPDBG'): print('PLAN', P, C.col, round(C.y, 1), T, cols, [round(h, 1) for h in hs], best)
+    if best is None: return None
+    return {S['n0'] + best[1][k] for k in range(1, K) if best[1][k] < m}
+def place_sets(C, rno, sets):
+    i = 0; skip = False; defer = set(); qb = {}; snapQ = {}; starts = {}
+    while i < len(sets):
+        S = sets[i]
+        if not skip:
+            if i in defer: to_even(C)
+            put_unit(C, S['bk'], S['U'][0], head=(S['n0'], S['n0'] + S['nqs'] - 1), gap=GAP_SET, key=f"{S['bk']}{S['a']}")
+            starts[i] = START
+            snapQ[i] = snap(C)
+        skip = False
+        brk = qb[i] if i in qb else {q for (rr, q) in FORCE_BREAK if rr == rno}
+        for j, u in enumerate(S['U'][1:]):
+            q = S['n0'] + j
+            if q in brk and C.y > C.top + 1: C.next_col(cap=(BOT - C.y) / 2)
+            put_unit(C, S['bk'], u, n=q)
+        sp, scol, stop = starts[i]; ep = len(C.out) + C.off
+        if rno != 1 and i > 0 and i not in defer and sp // 2 != ep // 2 and not (sp % 2 == 0 and scol == 0 and stop):
+            psp = starts[i - 1][0]
+            restore(C, snapQ[i - 1])
+            T = psp // 2 * 2 + 1
+            bk = plan_breaks(C, sets[i - 1], T)
+            SPREAD_LOG.append((rno, sets[i]['n0'], 'defer', sp, ep, 'prev breaks', sorted(bk) if bk is not None else None))
+            if bk is not None: qb[i - 1] = bk
+            defer.add(i); i -= 1; skip = True
+            continue
+        if rno != 1 and sp // 2 != ep // 2: SPREAD_LOG.append((rno, S['n0'], 'still crosses', sp, ep))
+        i += 1
+
 def build(only=None, part=False):
     """part: 목차 없이 이 회차(들)만, 첫 쪽을 짝수(2쪽)로 짬 — par.py가 회차별로 동시에 짜서 합침"""
     C = Composer(off=1 if part else COVER); meta = []     # part: 첫 쪽을 짝수(2쪽)로
@@ -480,17 +556,14 @@ def build(only=None, part=False):
         p_start = len(C.out) + C.off
         nq = sum(b - a + 1 for k in ('bi', 'po', 'pr') for a, b in [r[k][1]]) + 3
         C.round_label(r['no'], nq)
+        sets = []
         for key in ('bi', 'po', 'pr'):
             bk, (a, b), gen = r[key]
-            U = UNITS[f'{bk}{a}']
-            nqs = b - a + 1
-            put_unit(C, bk, U[0], head=(n, n + nqs - 1), gap=GAP_SET, key=f'{bk}{a}')
-            for i, u in enumerate(U[1:]):
-                if (r['no'], n + i) in FORCE_BREAK:   # 남는 공간은 앞 문항 사이에 고르게(아래와 위가 비슷하게)
-                    C.next_col(cap=(BOT - C.y) / 2)
-                put_unit(C, bk, u, n=n + i)
-                items.append(dict(no=n + i, src=bk, sq=a + i, gen=gen))
-            n += nqs
+            sets.append(dict(bk=bk, a=a, gen=gen, U=UNITS[f'{bk}{a}'], n0=n, nqs=b - a + 1)); n += b - a + 1
+        place_sets(C, r['no'], sets)
+        for S in sets:
+            for i in range(S['nqs']):
+                items.append(dict(no=S['n0'] + i, src=S['bk'], sq=S['a'] + i, gen=S['gen']))
         order, gs = g_order(C, r['g'])
         for gi, (k, unit) in enumerate(order):
             rr, q = k.split('-')
@@ -511,3 +584,4 @@ if __name__ == '__main__':
     print('fit', FIT_LOG)
     json.dump(FILL_LOG, open(args[0] + '.fill.json', 'w'))
     print('hang', HANG_LOG, 'nolay', NOLAY)
+    print('spread', SPREAD_LOG)
