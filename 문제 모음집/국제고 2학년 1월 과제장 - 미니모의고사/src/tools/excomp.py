@@ -119,7 +119,7 @@ class Comp:
         # 단 안 해설 사이 간격 늘이기: 1차로 짜서 단마다 (간격 수, 남는 높이)를 재고(colinfo),
         # 2차에서 간격마다 extra[(쪽, 단)]만큼 더 띄워 그림(배치 판단은 늘이기 전 y로 하므로 1차와 같음)
         self.dy = 0.0; self.ngap = 0; self.gsum = 0.0; self.open = False; self.mark_last = False
-        self.colinfo = {}; self.extra = {}
+        self.colinfo = {}; self.extra = {}; self.after_title = False
     def pno(self): return self.p0 + len(self.out)
     def close_col(self):
         if not self.open: return
@@ -128,6 +128,8 @@ class Comp:
     def start_col(self):
         self.dy = 0.0; self.ngap = 0; self.gsum = 0.0; self.open = True
     def gap(self, g):
+        if self.after_title:      # 빠른 정답과 1번 해설 사이: 두 줄 정도로 고정(늘이지 않음)
+            self.y += TITLE_GAP; self.after_title = False; return
         self.y += g; self.ngap += 1; self.gsum += g
         self.dy += self.extra.get((self.pno(), self.col), 0.0)
     def new_page(self):
@@ -405,6 +407,27 @@ def part_w(kind, s, runs, first_font=None):
     p, r, bl, sz = runs[s]
     return (r[2] - r[0]) * FS / sz
 
+def split_word(word, room, runs):
+    """낱말 앞쪽을 room 너비 안에서 글자 단위로 떼어 냄(두 글자 이상, 뒤도 두 글자 이상) → (앞, 뒤) 또는 (None, word)"""
+    chars = []
+    for k, s in word:
+        if k == 't': chars += [('t', ch) for ch in s]
+        else: chars.append((k, s))
+    w = 0; cut = 0
+    for i, (k, c) in enumerate(chars):
+        w += part_w(k, c, runs)
+        if w > room: break
+        cut = i + 1
+    if cut < 2 or len(chars) - cut < 2: return None, word
+    while cut > 2 and chars[cut][0] == 't' and chars[cut][1] in ',.)’”\'』」→+': cut -= 1     # 문장 부호로 줄 시작 안 함
+    def pack(cs):
+        out = []
+        for k, c in cs:
+            if k == 't' and out and out[-1][0] == 't': out[-1] = ('t', out[-1][1] + c)
+            else: out.append((k, c))
+        return out
+    return pack(chars[:cut]), pack(chars[cut:])
+
 def para_lines(text, runs, x0, x1, first_indent):
     """문단 → 줄(낱말 목록) 나누기. 줄 첫머리 x: 첫 줄 x0+first_indent? (여기서는 first_x, rest_x)"""
     ws = words(text, runs)
@@ -416,12 +439,16 @@ def para_lines(text, runs, x0, x1, first_indent):
         ww = width_of(word)
         need = ww if not cur else cw + sp + ww
         if need <= avail + 0.01 or not cur:
-            if not cur and ww > avail:
-                # 낱말이 한 줄보다 길면 글자 단위로 자름(드묾)
-                pass
             cur.append(word); cw = need
         else:
-            lines.append(cur); cur = [word]; cw = ww
+            # 이 줄이 양쪽 맞춤으로 너무 벌어지면(띄어쓰기 2.2칸 넘게) 다음 낱말(긴 인용 등)을 글자 단위로 나눠 채움
+            slack = avail - cw
+            wide = len(cur) == 1 or sp + slack / (len(cur) - 1) > sp * 2.2
+            head, rest = split_word(word, avail - cw - sp, runs) if wide else (None, word)
+            if head:
+                cur.append(head); lines.append(cur); cur = [rest]; cw = width_of(rest)
+            else:
+                lines.append(cur); cur = [word]; cw = ww
     if cur: lines.append(cur)
     return lines
 
@@ -527,6 +554,7 @@ def put_g(C, key, n, ans):
         C.y += PITCH
 
 # ---------- 회 머리 · 빠른 정답 ----------
+FORCE_PAGE = {(10, 11)}     # (회, 문항): 이 해설은 다음 쪽에서 시작(사용자 요청)
 def round_title(C, h):
     """회 해설 첫머리: 남색 띠 '제n회 정답 및 해설' + 그 회 빠른 정답(5칸 × 3줄)"""
     x0, x1 = COLX[C.col][0] + 40, COLX[C.col][1] - 9
@@ -586,7 +614,8 @@ def quick_all(C, X):
             for j in range(len(h['items']), 15):
                 p.draw_line((x0 + c0 + j * cw + cw / 2 - 5, cy + rh / 2), (x0 + c0 + j * cw + cw / 2 + 5, cy + rh / 2), color=BEIGE, width=0.8)
 
-LAST_CAP = 24.0      # 회 마지막 단은 간격을 너무 벌리지 않음
+LAST_CAP = 24.0
+TITLE_GAP = 2.5 * PITCH      # 회 마지막 단은 간격을 너무 벌리지 않음
 def extras(info):
     ex = {}
     for k, v in info.items():
@@ -611,8 +640,10 @@ def build(p0, extra=None):
             C.new_page()
             start = C.pno()
             round_title(C, h)
+            C.after_title = True
             for it in h['items']:
                 src = it['src']
+                if (h['no'], it['no']) in FORCE_PAGE and C.y > TOP + 1: C.after_title = False; C.new_page()
                 if src[0] in 'BM':
                     u = put_src(C, src[0], int(src[1:]), it['no'])
                     assert u['ans'] == it['ans'], (h['no'], it)
