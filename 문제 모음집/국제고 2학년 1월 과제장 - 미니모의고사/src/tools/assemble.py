@@ -9,6 +9,7 @@ body = fitz.open(M + 'out/q2.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
 N = len(body) + 1      # 표지도 쪽 수에 넣음(표지 1쪽, 쪽 상자는 2쪽부터)
 for i, p in enumerate(body):
     n = i + 2
+    if p.get_text().strip() == 'MEMO': continue     # MEMO 쪽은 쪽 상자 없음(원래 양식)
     p.draw_rect(fitz.Rect(361, 1056, 410, 1079), color=(0, 0, 0), width=0.6)
     p.draw_line((361, 1079), (410, 1056), color=(0, 0, 0), width=0.6)
     tw = fitz.TextWriter(p.rect)

@@ -38,6 +38,7 @@ TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
 COVER = 1      # 표지도 쪽 수에 넣음(표지 1쪽, 목차 2쪽)
 NAVY = (0x29 / 255, 0x33 / 255, 0x4A / 255); BEIGE = (0xBD / 255, 0xA8 / 255, 0x95 / 255)
 BEIGE_L = (0xF3 / 255, 0xEE / 255, 0xE9 / 255)
+FONT_MEMO = fitz.Font(fontfile='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')
 FONT_SQEB = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumSquareEB.ttf')
 CAP, CAP_LAST = 70.0, 26.0     # 단 남는 공간을 문항 사이에 나눌 때 한 간격당 최대
 
@@ -92,18 +93,20 @@ class Composer:
             if not memo: p.draw_line((DIV_X, HLINE_Y), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
         self.page = p; self.col = 0; self.y = self.top
     def memo_page(self):
-        """회차가 홀수 쪽에서 시작하도록 앞에 넣는 MEMO 쪽(머리는 다른 쪽과 같고, 남색 'MEMO' 띠와 베이지 줄)"""
-        self.new_page(cap=CAP_LAST, memo=True)
-        p = self.page; x0, x1 = 52.44, 718.56; y0 = TOP + 12; h = 32.0
-        p.draw_rect(fitz.Rect(x0, y0, x0 + 110, y0 + h), color=None, fill=NAVY)
-        tw = fitz.TextWriter(p.rect, color=(1, 1, 1))
-        w = FONT_SQEB.text_length('MEMO', 17); tw.append((x0 + 55 - w / 2, y0 + 22.5), 'MEMO', font=FONT_SQEB, fontsize=17)
+        """회차가 짝수 쪽에서 시작하도록 앞에 넣는 MEMO 쪽: 원래 쓰던 양식(굵은 테두리 네모 상자 + 위쪽 가운데 'MEMO').
+        머리말·쪽 번호는 없음(쪽수에는 셈). 자리·크기는 원래 A4 양식(842×1191)을 이 판형에 맞춰 줄임"""
+        self.flush()
+        p = self.out.new_page(width=W, height=H)
+        sx, sy = W / 841.92, H / 1191.12
+        p.draw_rect(fitz.Rect(88.9 * sx, 80.6 * sy, 752.6 * sx, 1110.4 * sy), color=(0.0667,) * 3, width=2.25 * sx)
+        fs = 18 * sx; t = 'MEMO'; sp = 2.6 * sx
+        w = sum(FONT_MEMO.text_length(c, fs) for c in t) + sp * (len(t) - 1)
+        x = (W - w) / 2; yb = 118.6 * sy
+        tw = fitz.TextWriter(p.rect, color=(0.0667,) * 3)
+        for c in t:
+            tw.append((x, yb), c, font=FONT_MEMO, fontsize=fs); x += FONT_MEMO.text_length(c, fs) + sp
         tw.write_text(p)
-        p.draw_line((x0 + 110, y0 + h), (x1, y0 + h), color=NAVY, width=0.9)
-        y = y0 + h + 38
-        while y <= BOT - 4:
-            p.draw_line((x0, y), (x1, y), color=BEIGE, width=0.5); y += 36
-        self.y = BOT
+        self.page = p; self.col = 0; self.top = TOP; self.y = BOT
     def next_col(self, cap=CAP):
         if self.col == 0:
             self.flush(cap); self.col = 1; self.y = self.top
