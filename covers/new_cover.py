@@ -1,6 +1,7 @@
 """One-shot cover: render PDF + preview PNG, then commit & push.
 Usage:
   python3 covers/new_cover.py concept "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"   (자모 계단과 리본)
+  python3 covers/new_cover.py homework "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"   (과제장 민트)
   python3 covers/new_cover.py concept-old ...   (예전 남색 표지)
   python3 covers/new_cover.py monthly "<폴더>/<파일명>.pdf" "<문구>"
 Paths are relative to covers/. Fonts/playwright come from the session scratchpad node_modules."""
@@ -23,6 +24,14 @@ if kind == "concept":  # 개념 표지 = v4 8번 '자모 계단과 리본' (2026
     tmp = tempfile.mkdtemp(dir=os.path.dirname(NM))
     subprocess.run(["python3", os.path.join(COV, "v4", "make_v4.py"), l1, l2, tag, tmp, "8"], check=True)
     shutil.move(os.path.join(tmp, "08 자모 계단과 리본.pdf"), out)
+    shutil.rmtree(tmp)
+    label = f"{l2} {l1}"
+elif kind == "homework":  # 과제장 표지 = v4 10번 '과제장 민트' (2026-12 확정)
+    l1, l2, tag = sys.argv[3:6]
+    import shutil, tempfile
+    tmp = tempfile.mkdtemp(dir=os.path.dirname(NM))
+    subprocess.run(["python3", os.path.join(COV, "v4", "make_v4.py"), l1, l2, tag, tmp, "10"], check=True)
+    shutil.move(os.path.join(tmp, "10 과제장 민트.pdf"), out)
     shutil.rmtree(tmp)
     label = f"{l2} {l1}"
 elif kind == "concept-old":  # 예전 남색 ALL AROUND KOREAN 표지
