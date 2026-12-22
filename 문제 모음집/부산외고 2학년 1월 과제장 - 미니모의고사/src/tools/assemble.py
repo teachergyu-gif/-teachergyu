@@ -2,16 +2,16 @@
 import sys, subprocess, pymupdf as fitz
 M = '/tmp/claude-0/s/210105667323/scratchpad/mg/'
 OUT = sys.argv[1]
-TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
+TITLE = '부산외고 2학년 1월 과제장 - 미니모의고사'
 subprocess.run(['python3', '-I', '/home/user/-teachergyu/문제 모음집/고2 교육청 주간지/src/cover.py', M + 'out/cover.pdf', TITLE], check=True)
 F = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf')
 body = fitz.open(M + 'out/q2.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
-if (len(body) + 1) % 2 == 0:     # 마지막 쪽이 짝수 쪽이면 MEMO 쪽을 하나 더(사용자 요청)
+if len(body) % 2 == 0:     # 마지막 쪽이 짝수 쪽이면 MEMO 쪽을 하나 더(사용자 요청)
     mi = next(i for i, p in enumerate(body) if p.get_text().strip() == 'MEMO')
     _m = fitz.open(); _m.insert_pdf(body, from_page=mi, to_page=mi); body.insert_pdf(_m)
-N = len(body) + 1      # 표지도 쪽 수에 넣음(표지 1쪽, 쪽 상자는 2쪽부터)
+N = len(body)      # 첫 장(목차)이 1쪽
 for i, p in enumerate(body):
-    n = i + 2
+    n = i + 1
     if p.get_text().strip() == 'MEMO': continue     # MEMO 쪽은 쪽 상자 없음(원래 양식)
     p.draw_rect(fitz.Rect(361, 1056, 410, 1079), color=(0, 0, 0), width=0.6)
     p.draw_line((361, 1079), (410, 1056), color=(0, 0, 0), width=0.6)

@@ -34,8 +34,8 @@ import reflow     # 지문 어절 단위 다시 짜기
 UNITS = json.load(open(M + 'units.json'))
 GUNITS = json.load(open(M + 'gunits.json'))
 
-TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
-COVER = 1      # 표지도 쪽 수에 넣음(표지 1쪽, 목차 2쪽)
+TITLE = '부산외고 2학년 1월 과제장 - 미니모의고사'
+COVER = 0      # 첫 장(목차)이 1쪽(표지 없음, 사용자 요청)
 NAVY = (0x29 / 255, 0x33 / 255, 0x4A / 255); BEIGE = (0xBD / 255, 0xA8 / 255, 0x95 / 255)
 BEIGE_L = (0xF3 / 255, 0xEE / 255, 0xE9 / 255)
 FONT_MEMO = fitz.Font(fontfile='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')

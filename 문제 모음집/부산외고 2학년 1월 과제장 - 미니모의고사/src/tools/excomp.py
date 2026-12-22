@@ -609,7 +609,7 @@ def quick_all(C, X):
     p.draw_rect(fitz.Rect(x0, y, x1, y + 30), color=None, fill=NAVY)
     t = '빠른 정답'
     tw = fitz.TextWriter(p.rect, color=(1, 1, 1)); tw.append((x0 + 12, y + 21), t, font=F_SQEB, fontsize=15); tw.write_text(p)
-    s = '국제고 2학년 1월 과제장 - 미니모의고사 1회차 ~ 15회차'
+    s = '부산외고 2학년 1월 과제장 - 미니모의고사 1회차 ~ 15회차'
     tw = fitz.TextWriter(p.rect, color=BEIGE); w = F_SQ.text_length(s, 10.5); tw.append((x1 - 12 - w, y + 19.5), s, font=F_SQ, fontsize=10.5); tw.write_text(p)
     y += 44
     c0 = 66.0; cw = (x1 - x0 - c0) / 15; rh = 33.0
