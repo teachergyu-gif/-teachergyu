@@ -14,6 +14,9 @@ ZOOM = 6
 LOG = []
 # 문단 강제 다시 짜기(사용자 요청): (지문, 문단 첫 줄 번호) → 줄 수를 줄이는 만큼
 SHRINK = {('B19', 20): 1}
+# 낱말 안에서 줄 바꾸기(사용자 요청): (지문, 원본 줄 번호) → 나눌 자리(원본 x). 이 자리에서 반드시 다음 줄로
+SPLITX = set()
+WSPLIT = {('M197', 52): 316.4}      # 5회차 '좇았겠/습니까?”'
 PARAS = {}   # key → 3줄 이상 문단 (a, b)
 
 def _drawings(doc, pg):
@@ -294,12 +297,16 @@ def _reflow(book, key, doc, L, a, b, joins):
     if sp > 6.6: sp = 6.0      # 원본 문단이 양쪽 맞춤으로 넓게 벌어진 경우: 보통 띄어쓰기 기준으로
     # 낱말 목록(줄 바뀜에서 이어지는 것은 붙임)
     for k, d in enumerate(info):
+        bx = WSPLIT.get((key, d['l']['oi']))
         for m, (x0, x1) in enumerate(d['segs']):
-            pc = (k, x0, x1)
-            if m == 0 and k > 0 and joins.get(a + k - 1) and words:
-                words[-1]['pieces'].append(pc)
-            else:
-                words.append(dict(pieces=[pc]))
+            parts = [(x0, bx, False), (bx, x1, True)] if bx and x0 < bx < x1 else [(x0, x1, False)]
+            if len(parts) > 1: SPLITX.add(bx)
+            for pi, (p0, p1, brk) in enumerate(parts):
+                pc = (k, p0, p1)
+                if pi == 0 and m == 0 and k > 0 and joins.get(a + k - 1) and words:
+                    words[-1]['pieces'].append(pc)
+                else:
+                    words.append(dict(pieces=[pc], brk=brk))
     for w in words:
         w['w'] = sum(p[2] - p[1] for p in w['pieces']) + g_in * (len(w['pieces']) - 1)
     l0 = lines[0]; l1 = lines[1]
@@ -350,10 +357,11 @@ def _fill(words, fx, smin, R, first_ink, cont_ink, sp=None, maxl=None):
     """줄 나누기: 줄 수는 가장 적게(maxl 이하) 하면서, 줄마다 띄어쓰기가 보통 간격(sp)에서 덜 벗어나게(동적 계획법)"""
     n = len(words); sp = sp or smin / 0.8
     W = [w['w'] * fx for w in words]
+    B = [bool(w.get('brk')) for w in words]      # 이 낱말 앞에서 반드시 줄 바꿈
     # 가장 적은 줄 수(욕심 채우기)
     rows_g = []; cur = []; x0 = first_ink
-    for w in W:
-        if cur and x0 + sum(cur) + w + smin * len(cur) > R + 0.3: rows_g.append(cur); cur = [w]; x0 = cont_ink
+    for w, bk in zip(W, B):
+        if cur and (bk or x0 + sum(cur) + w + smin * len(cur) > R + 0.3): rows_g.append(cur); cur = [w]; x0 = cont_ink
         else: cur.append(w)
     ng = len(rows_g) + 1
     L = min(ng, maxl) if maxl else ng
@@ -367,6 +375,7 @@ def _fill(words, fx, smin, R, first_ink, cont_ink, sp=None, maxl=None):
             x0 = first_ink if i == 0 else cont_ink
             k = j - i; tot = pre[j] - pre[i]
             if k > 1 and x0 + tot + smin * (k - 1) > R + 0.3: break
+            if k > 1 and any(B[i + 1:j]): break       # 줄 안에 '반드시 줄 바꿈' 낱말이 있으면 안 됨
             if j == n:
                 c = 0 if (k == 1 or x0 + tot + sp * (k - 1) <= R + 0.3) else ((R - x0 - tot) / (k - 1) - sp) ** 2 * (k - 1)
             elif k == 1: c = 1e5
@@ -408,9 +417,10 @@ def _drawer(book, doc, info, row, off, fx, g_in, last, sp, first):
         for k, sx0, sx1, nx in items:
             d = info[k]; l = d['l']
             ld, lp = slim._slim_acc(doc, l['s']['pg'] - 1, fitz.Rect(d['band']), tuple(d['ge']))
-            clip = fitz.Rect(sx0 - 0.9, l['bt'], sx1 + 0.9, l['bb'])
+            pl = 0.0 if sx0 in SPLITX else 0.9; pr = 0.0 if sx1 in SPLITX else 0.9     # 낱말 안 나눈 자리는 여유 없이(옆 글자가 묻지 않게)
+            clip = fitz.Rect(sx0 - pl, l['bt'], sx1 + pr, l['bb'])
             y0 = ytop + (l['bt'] - l['y0']) + off
-            r = fitz.Rect(ox + nx - 0.9 * fx, y0, ox + nx + (sx1 - sx0 + 0.9) * fx, y0 + (l['bb'] - l['bt']))
+            r = fitz.Rect(ox + nx - pl * fx, y0, ox + nx + (sx1 - sx0 + pr) * fx, y0 + (l['bb'] - l['bt']))
             slim.show_acc(page, r, ld, lp, clip)
             mp = lambda x, sx0=sx0, nx=nx, d=d: ox + nx + (x - sx0) * fx
             for ux0, ux1, uy, uw, uc in d['und']:

@@ -53,6 +53,12 @@ def _slim(src, pno, clip, erase=(), gerase=()):
     return d
 _acc = {}
 _accc = {}
+FALLBACK = []
+def _ink(page, r):
+    import numpy as np
+    pm = page.get_pixmap(matrix=fitz.Matrix(2, 2), clip=r, colorspace=fitz.csGRAY)
+    return int((np.frombuffer(pm.samples, np.uint8) < 128).sum())
+
 def _slim_acc(src, pno, clip, gerase=()):
     """_slim과 같으나, 같은 원본 쪽에서 나온 줄 사본들을 한 문서의 여러 쪽으로 모음(글꼴을 함께 써서 가볍게)"""
     key = (id(src), pno, round(clip.x0, 1), round(clip.y0, 1), round(clip.x1, 1), round(clip.y1, 1), tuple(tuple(round(v, 2) for v in e) for e in gerase))
@@ -67,6 +73,10 @@ def _slim_acc(src, pno, clip, gerase=()):
     c = b'\n'.join(A.xref_stream(x) for x in cx)
     A.update_stream(cx[0], tfilter.filter_y(c, p.rect.height, clip.y0 - 4, clip.y1 + 16))
     for x in cx[1:]: A.update_stream(x, b'')
+    # 거르기가 띠 안 글자까지 지운 경우(글자 묶음이 앞 줄 자리에서 시작하는 등): 거르지 않은 사본으로
+    if _ink(A[n], clip) < 0.97 * _ink(src[pno], clip):
+        A.delete_page(n); A.fullcopy_page(0); n = A.page_count - 1; p = A[n]
+        FALLBACK.append((pno, round(clip.y0, 1)))
     if gerase:
         for e in gerase: p.add_redact_annot(fitz.Rect(e), fill=False)
         p.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED, text=fitz.PDF_REDACT_TEXT_NONE)
