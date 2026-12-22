@@ -281,8 +281,50 @@ H8_LINKS = ["@kfonts/nanum-square-round/index.css", "@fontsource/ibm-plex-sans-k
             "@fontsource/jua/400.css", "@fontsource/sunflower/300.css", "@fontsource/sunflower/700.css"]
 
 
-def h8(T):
-    lav, deep, yel = "#A795D6", "#5E4E9E", "#F3E27A"
+# design-8 colour sets: main, deep, label, label ink, floor, cube top / left / right gradients
+H8_PALS = {
+    "lav": ("#A795D6", "#5E4E9E", "#F3E27A", "#4A3F73", "#F2EFF9", ("#E4DDF6", "#C7BBEB"), ("#A795D6", "#7E6BB8"), ("#8B79C6", "#5E4E9E")),
+    "mint": ("#6CC3B0", "#2C7A72", "#FFE08A", "#2C5F59", "#EAF6F3", ("#DDF3EE", "#B5E3D8"), ("#6CC3B0", "#45A595"), ("#52AE9D", "#2C7A72")),
+    "peach": ("#F2A07B", "#B0583A", "#FFE6A3", "#7A3A24", "#FCF1EB", ("#FDE7DB", "#F9CFB8"), ("#F2A07B", "#DE8460"), ("#E28C68", "#B0583A")),
+}
+
+
+def homework_desk(main, deep, label):
+    """Open planner with a checklist and a pencil, lying on the floor (right of the staircase)."""
+    O, a, b, t = (145, 205), 42, 34, 4
+    M = lambda p, q, z=0: (O[0] + .87 * p - .87 * q, O[1] + .5 * p + .5 * q - z)
+    pts = lambda *c: " ".join(f"{x:.2f},{y:.2f}" for x, y in c)
+    g = [f'<polygon points="{pts(M(0, b), M(a, b), M(a, b, -t), M(0, b, -t))}" fill="{deep}" opacity=".85"/>',
+         f'<polygon points="{pts(M(a, 0), M(a, b), M(a, b, -t), M(a, 0, -t))}" fill="{main}"/>',
+         f'<polygon points="{pts(M(0, 0), M(a, 0), M(a, b), M(0, b))}" fill="#fff" stroke="{main}" stroke-width=".35"/>',
+         f'<line x1="{M(a / 2, 0)[0]:.2f}" y1="{M(a / 2, 0)[1]:.2f}" x2="{M(a / 2, b)[0]:.2f}" y2="{M(a / 2, b)[1]:.2f}" stroke="{main}" stroke-width=".5"/>']
+    for r in range(4):  # right page: checkbox rows
+        q = 5 + r * 7
+        p0 = a / 2 + 3.5
+        g.append(f'<polygon points="{pts(M(p0, q), M(p0 + 3.8, q), M(p0 + 3.8, q + 3.8), M(p0, q + 3.8))}" fill="#fff" stroke="{deep}" stroke-width=".4"/>')
+        x1, y1 = M(p0 + 6, q + 1.9); x2, y2 = M(a - 3, q + 1.9)
+        g.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="#C9C3D6" stroke-width=".45" stroke-linecap="round"/>')
+        if r < 3:
+            cx, cy = M(p0 + 1.9, q + 1.9)
+            g.append(f'<polyline points="{cx - 1.6:.2f},{cy - .4:.2f} {cx - .4:.2f},{cy + .9:.2f} {cx + 2.2:.2f},{cy - 2.4:.2f}" fill="none" '
+                     f'stroke="{deep}" stroke-width=".75" stroke-linecap="round" stroke-linejoin="round"/>')
+    for r in range(7):  # left page: writing lines
+        q = 4.5 + r * 4.2
+        x1, y1 = M(3, q); x2, y2 = M(a / 2 - 3 - (r % 3) * 2.5, q)
+        g.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="#C9C3D6" stroke-width=".45" stroke-linecap="round"/>')
+    # pencil lying across the left page
+    z = 1.6
+    g.append(f'<polygon points="{pts(M(7, 9, z), M(10.5, 9, z), M(10.5, 33, z), M(7, 33, z))}" fill="{label}"/>'
+             f'<polygon points="{pts(M(7, 33, z), M(10.5, 33, z), M(8.75, 37.5, z))}" fill="#F3D9B8"/>'
+             f'<polygon points="{pts(M(8.25, 36.2, z), M(9.25, 36.2, z), M(8.75, 37.5, z))}" fill="#444"/>'
+             f'<polygon points="{pts(M(7, 6, z), M(10.5, 6, z), M(10.5, 9, z), M(7, 9, z))}" fill="{main}"/>')
+    shadow = f'<polygon points="{pts(M(0, b), M(a, b), M(a + 6, b + 10), M(6, b + 10))}" fill="{deep}" opacity=".12" filter="url(#bl)"/>'
+    return shadow + "".join(g)
+
+
+def h8(T, kind=None, pal=None):
+    kind = kind or os.environ.get("COVER_KIND", "book")
+    lav, deep, yel, yel_ink, floor, ctop, cleft, cright = H8_PALS[pal or os.environ.get("COVER_PAL", "lav")]
     lf, lw, bf, bw, body_f = H8_FONTS[os.environ.get("COVER_TF", "round")]
     BADGES = {  # 과목 배지 모양
         "pill": f"background:#EEE9FA;color:{deep};font:800 14pt/1 '{body_f}';padding:2.6mm 5.5mm;border-radius:10mm",
@@ -291,27 +333,31 @@ def h8(T):
         "yellow": f"background:{yel};color:{deep};font:800 14pt/1 '{body_f}';padding:2.6mm 5.5mm;border-radius:10mm",
     }
     s, x0, y0 = 14, 34, 238
-    letters = list("ㄱㅜㄱㅇㅓ")
+    letters = list("ㄱㅜㄱㅇㅓ" if kind == "book" else "ㄱㅘㅈㅔ")
+    n = len(letters)
     cols = []
     for k in range(len(letters) - 1, -1, -1):
         bx, by = x0 + .87 * s * k, y0 - .5 * s * k
         for j in range(k + 1):
             cols.append(cube(bx, by - s * j, s, letters[k] if j == k else "", ("ct", "cl", "cr")))
-    tx, ty = x0 + .87 * s * 4 + .87 * s, y0 - .5 * s * 4 - s * 4 - 2
+    tx, ty = x0 + .87 * s * (n - 1) + .87 * s, y0 - .5 * s * (n - 1) - s * (n - 1) - 2
+    end_mark = (f'<path transform="translate({tx + 60},{ty - 54}) rotate(-28)" d="M0,0 L14,4 L0,8 L3,4 Z" fill="{lav}"/>' if kind == "book" else
+                f'<circle cx="{tx + 66}" cy="{ty - 58}" r="9" fill="{lav}"/><polyline points="{tx + 61.5},{ty - 58} {tx + 65},{ty - 54.5} {tx + 71},{ty - 62}" '
+                f'fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
     trail = " ".join(f"{tx + i * 7:.1f},{ty - i * 6 - 2.2 * sin(i * .9) * i:.1f}" for i in range(9))
     svg = f"""<svg class="full" viewBox="0 0 210 297"><defs>
-<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2EFF9"/><stop offset="1" stop-color="#fff"/></linearGradient>
-{grads("c", ("#E4DDF6", "#C7BBEB"), ("#A795D6", "#7E6BB8"), ("#8B79C6", "#5E4E9E"))}<filter id="bl"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{floor}"/><stop offset="1" stop-color="#fff"/></linearGradient>
+{grads("c", ctop, cleft, cright)}<filter id="bl"><feGaussianBlur stdDeviation="2"/></filter></defs>
 <polygon points="0,232 186,204 186,297 0,297" fill="url(#fl)"/>
-<polygon points="{x0},{y0 + s} {x0 - 40},{y0 + s + 22} {x0 + 30},{y0 + s + 36} {x0 + .87 * s * 5 + .87 * s},{y0 + s - .5 * s * 4}" fill="#5E4E9E" opacity=".18" filter="url(#bl)"/>
-{"".join(cols)}<polyline points="{trail}" fill="none" stroke="{deep}" stroke-width=".55" stroke-dasharray="1.2 2" stroke-linecap="round"/>
-<path transform="translate({tx + 60},{ty - 54}) rotate(-28)" d="M0,0 L14,4 L0,8 L3,4 Z" fill="{lav}"/></svg>"""
+<polygon points="{x0},{y0 + s} {x0 - 40},{y0 + s + 22} {x0 + 30},{y0 + s + 36} {x0 + .87 * s * n + .87 * s},{y0 + s - .5 * s * (n - 1)}" fill="{deep}" opacity=".18" filter="url(#bl)"/>
+{"".join(cols)}{homework_desk(lav, deep, yel) if kind == "hw" else ""}<polyline points="{trail}" fill="none" stroke="{deep}" stroke-width=".55" stroke-dasharray="1.2 2" stroke-linecap="round"/>
+{end_mark}</svg>"""
     a, b = split_title(T["title"])
     css = f"""
 .cv{{background:#fff}} .full{{position:absolute;inset:0;width:210mm;height:297mm}}
 .strip{{position:absolute;right:14mm;top:0;bottom:0;width:10mm;background:{lav}}}
 .vt{{position:absolute;right:14mm;width:10mm;top:112mm;writing-mode:vertical-rl;text-orientation:upright;font:700 8pt/10mm '{body_f}';color:#fff;letter-spacing:.08em}}
-.vt b{{background:{yel};color:#4A3F73;padding:1.2mm .6mm;font-weight:700}}
+.vt b{{background:{yel};color:{yel_ink};padding:1.2mm .6mm;font-weight:700}}
 .vt span{{letter-spacing:.32em;margin-top:8mm;display:inline-block}}
 .cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
 .tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(T['title'], 54, 6)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
@@ -328,7 +374,9 @@ def h8(T):
 
 
 DESIGNS = [(1, "물결 자모", h1), (2, "망점 과목", h2), (3, "입체 글자", h3), (4, "물결 모노그램", h4), (5, "반복 위 그라데이션", h5),
-           (6, "도형 국어", h6), (7, "물결 해와 세로쓰기", h7), (8, "자모 계단과 리본", h8)]
+           (6, "도형 국어", h6), (7, "물결 해와 세로쓰기", h7), (8, "자모 계단과 리본", h8),
+           (9, "과제장 보라", lambda T: h8(T, "hw", "lav")), (10, "과제장 민트", lambda T: h8(T, "hw", "mint")),
+           (11, "과제장 살구", lambda T: h8(T, "hw", "peach"))]
 
 
 def main():
