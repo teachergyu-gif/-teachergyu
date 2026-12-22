@@ -36,6 +36,8 @@
   - 이 표지는 학원 남색·베이지 제약의 예외(색 자유, 바탕은 흰색).
   - 글꼴: **나눔스퀘어라운드**(제목 윗줄 Light, 아랫줄 ExtraBold, 나머지 글씨 Regular/Bold). 새 세션에서는 scratchpad에 `npm i @kfonts/nanum-square-round` 필요.
   - 예전 남색 ALL AROUND KOREAN 표지(아래 '교재 표지 (기본)')는 요청할 때만: `concept-old`.
+- **'과제장 표지'** = 과제장용. 개념 표지와 같은 틀의 **민트 버전**(2026-12 이재규T 확정): 민트 `#6CC3B0`·진민트 `#2C7A72`, 'ㄱㅘㅈㅔ' 큐브 계단 + 점선 끝 체크 표시 + 펼친 과제 노트(체크리스트·연필), 오른쪽 민트 세로 리본.
+  - 만들기: `python3 covers/new_cover.py homework "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"` (원본 코드 `covers/v4/make_v4.py`의 10번)
 - **'월간지 표지(문제집 표지)'** = 문제집·변형문제·월간지·문제 은행용. `FINAL Exam` 양식(`covers/monthly_cover_template.html`의 제목 한 줄 + 학원 로고, 나눔스퀘어).
 - 표지 요청에 종류가 없으면 교재 성격(개념 교재 ↔ 문제집)으로 고른다.
 
