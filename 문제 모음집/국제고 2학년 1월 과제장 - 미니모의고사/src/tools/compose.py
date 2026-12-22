@@ -465,13 +465,13 @@ def g_order(C, keys):
     return list(res[GS][1]), GS     # 문법도 늘 같은 크기(1.4배)
 
 def build(only=None, part=False):
-    """part: 목차 없이 이 회차(들)만, 첫 쪽을 홀수(1쪽)로 짬 — par.py가 회차별로 동시에 짜서 합침"""
-    C = Composer(off=0 if part else COVER); meta = []
+    """part: 목차 없이 이 회차(들)만, 첫 쪽을 짝수(2쪽)로 짬 — par.py가 회차별로 동시에 짜서 합침"""
+    C = Composer(off=1 if part else COVER); meta = []     # part: 첫 쪽을 짝수(2쪽)로
     if not part: C.new_page(first=True, title=TITLE)        # 1쪽: 목차(뒤에 toc.py로 채움)
     for r in plan():
         if only and r['no'] not in only: continue
         n = 1; items = []
-        if r['no'] != 1 and (len(C.out) + C.off + 1) % 2 == 0:   # 2회차부터는 홀수 쪽에서 시작(앞에 MEMO 쪽)
+        if r['no'] != 1 and (len(C.out) + C.off + 1) % 2 == 1:   # 2회차부터는 짝수 쪽에서 시작(앞에 MEMO 쪽)
             C.memo_page()
         C.new_page(cap=CAP_LAST)
         p_start = len(C.out) + C.off

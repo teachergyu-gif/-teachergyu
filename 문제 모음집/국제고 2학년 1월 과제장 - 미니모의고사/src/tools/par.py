@@ -2,7 +2,7 @@
   python3 -I tools/par.py out/q.pdf            → 15회 모두 다시 짬
   python3 -I tools/par.py out/q.pdf 4,10       → 4회차, 10회차만 다시 짜고 나머지는 out/parts/ 의 이전 결과를 씀
 회차는 저마다 새 쪽에서 시작하므로 따로 짜도 결과가 같음. 1회차는 목차 쪽과 함께(2쪽부터),
-2회차부터는 홀수 쪽에서 시작(앞 회차가 짝수 쪽에서 끝나면 MEMO 쪽을 넣음). 쪽 번호는 합칠 때 다시 씀.
+2회차부터는 짝수 쪽에서 시작(앞 회차가 홀수 쪽에서 끝나면 MEMO 쪽을 넣음). 쪽 번호는 합칠 때 다시 씀.
 출력: compose.py와 같은 out/q.pdf(+ .json, .pieces.json, .fill.json)"""
 import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -40,7 +40,7 @@ def merge(out_path):
     out = fitz.open(); meta = []; pieces = []; fills = []
     for n in range(1, NR + 1):
         CV = C_.COVER      # 표지가 1쪽: 쪽 번호 = 문서 안 순서 + CV
-        if n > 1 and (len(out) + CV + 1) % 2 == 0:
+        if n > 1 and (len(out) + CV + 1) % 2 == 1:     # 2회차부터는 짝수 쪽에서 시작
             c = C_.Composer(off=len(out) + CV); c.memo_page(); c.flush(); out.insert_pdf(c.out)
         off = 0 if n == 1 else len(out)
         d = fitz.open(part_path(n)); out.insert_pdf(d)
@@ -48,7 +48,7 @@ def merge(out_path):
             for k in range(len(d)):
                 renumber(fitz, C_, out[off + k], off + k + 1 + CV)
         for m in json.load(open(part_path(n) + '.json')):
-            a = 0 if n == 1 else off + CV
+            a = 0 if n == 1 else off + CV - 1     # 조각 파일은 2쪽부터 번호
             m['pages'] = [m['pages'][0] + a, m['pages'][1] + a]; meta.append(m)
         pieces += [[p[0] + off] + p[1:] for p in json.load(open(part_path(n) + '.pieces.json'))]
         fills += [[f[0] + off] + f[1:] for f in json.load(open(part_path(n) + '.fill.json'))]

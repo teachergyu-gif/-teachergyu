@@ -116,8 +116,22 @@ class Comp:
     def __init__(self, p0):
         self.out = fitz.open(); self.p0 = p0; self.page = None; self.col = 1; self.y = TOP
         self.meta = []; self.fixlog = []
+        # 단 안 해설 사이 간격 늘이기: 1차로 짜서 단마다 (간격 수, 남는 높이)를 재고(colinfo),
+        # 2차에서 간격마다 extra[(쪽, 단)]만큼 더 띄워 그림(배치 판단은 늘이기 전 y로 하므로 1차와 같음)
+        self.dy = 0.0; self.ngap = 0; self.gsum = 0.0; self.open = False; self.mark_last = False
+        self.colinfo = {}; self.extra = {}
     def pno(self): return self.p0 + len(self.out)
+    def close_col(self):
+        if not self.open: return
+        self.colinfo[(self.pno(), self.col)] = dict(n=self.ngap, gsum=self.gsum, slack=BOT - self.y, last=self.mark_last)
+        self.open = False; self.mark_last = False
+    def start_col(self):
+        self.dy = 0.0; self.ngap = 0; self.gsum = 0.0; self.open = True
+    def gap(self, g):
+        self.y += g; self.ngap += 1; self.gsum += g
+        self.dy += self.extra.get((self.pno(), self.col), 0.0)
     def new_page(self):
+        self.close_col()
         p = self.out.new_page(width=W, height=H)
         n = self.pno()
         src = DOCS['B']
@@ -135,17 +149,18 @@ class Comp:
         p.draw_rect(fitz.Rect(80.7, 113.9, 690.1, 114.6), color=None, fill=(0.4667,) * 3)
         if len(self.out) > 1:   # 단 구분선(원본 문학 해설 쪽과 같음), 빠른 정답 쪽 제외
             p.draw_line((385.5, 128), (385.5, 1034), color=(0.067,) * 3, width=0.8)
-        self.page = p; self.col = 0; self.y = TOP
+        self.page = p; self.col = 0; self.y = TOP; self.start_col()
     def next_col(self):
-        if self.col == 0: self.col = 1; self.y = TOP
+        if self.col == 0: self.close_col(); self.col = 1; self.y = TOP; self.start_col()
         else: self.new_page()
     def free(self): return BOT - self.y
     def place(self, book, pg, scol, ya, yb):
         x0, x1 = TX[scol][0] - 8, TX[scol][1] + 8; ox = TX[self.col][0] - 8
-        r = fitz.Rect(ox, self.y, ox + (x1 - x0), self.y + (yb - ya))
+        y0 = self.y + self.dy
+        r = fitz.Rect(ox, y0, ox + (x1 - x0), y0 + (yb - ya))
         self.page.show_pdf_page(r, DOCS[book], pg - 1, clip=fitz.Rect(x0, ya, x1, yb))
-        tr = (lambda x, y, ox=ox, x0=x0, y0=self.y, ya=ya: (ox + (x - x0), y0 + (y - ya)))
-        self.y = r.y1
+        tr = (lambda x, y, ox=ox, x0=x0, y0=y0, ya=ya: (ox + (x - x0), y0 + (y - ya)))
+        self.y += yb - ya
         return tr
 
 def relabel(C, tr, head, n, ans):
@@ -260,31 +275,67 @@ def put_src(C, book, sq, n):
     if f'{book}{sq}' in FIX and 'fix' not in u:
         u['fix'] = resolve_fix(book, u, FIX[f'{book}{sq}'])
     first = True
-    total = sum(s['y1'] - s['y0'] for s in u['strips'])
+    S = u['strips']
+    total = sum(s['y1'] - s['y0'] for s in S)
+    items = item_points(u)
+    def hb(p, q):       # 위치 p(조각 번호, y)에서 q까지 높이
+        if p[0] == q[0]: return q[1] - p[1]
+        return S[p[0]]['y1'] - p[1] + sum(S[i]['y1'] - S[i]['y0'] for i in range(p[0] + 1, q[0])) + q[1] - S[q[0]]['y0']
     if C.y > TOP + 1:
-        # 한 문항 해설은 한 단에: 남은 자리에 다 안 들어가면 통째로 다음 단(한 단보다 길 때만 나눔)
-        need = total if total <= BOT - TOP else max(60, total - (BOT - TOP) + 40)   # 한 단보다 길면 한 번만 나뉘게
+        # 한 문항 해설은 한 단에: 남은 자리에 다 안 들어가면 통째로 다음 단.
+        # 한 단보다 길면, 선지 해설 경계에서 한 번만 나뉘어 나머지가 다음 단에 다 들어가는 자리까지는 들어가야 이 단에서 시작
+        if total <= BOT - TOP: need = total
+        else:
+            st = (0, S[0]['y0']); hs = [hb(st, q) for q in items if total - hb(st, q) <= BOT - TOP - 2]
+            need = min(hs) if hs else max(60, total - (BOT - TOP) + 40)
         if C.free() < GAP + need: C.next_col()
-        else: C.y += GAP
-    for s in u['strips']:
-        ya = s['y0']
-        while True:
-            free = C.free()
-            if s['y1'] - ya <= free + 0.5:
-                tr = C.place(book, s['pg'], s['col'], ya, s['y1'])
-                apply_fixes(C, tr, book, u, s, ya, s['y1'])
-                if first: relabel(C, tr, u['head'], n, u['ans']); first = False
-                break
-            cand = [c for c in s['cuts'] if c > ya + 20 and c - ya <= free]
-            if not cand:
-                if C.y > TOP + 1: C.next_col(); continue
-                raise RuntimeError(f'cannot split {book}{sq}')
-            c = max(cand)
-            tr = C.place(book, s['pg'], s['col'], ya, c)
-            apply_fixes(C, tr, book, u, s, ya, c)
+        else: C.gap(GAP)
+    def put(p, q):
+        nonlocal first
+        for si in range(p[0], q[0] + 1):
+            s = S[si]; ya = p[1] if si == p[0] else s['y0']; yb = q[1] if si == q[0] else s['y1']
+            if yb - ya < 0.5: continue
+            tr = C.place(book, s['pg'], s['col'], ya, yb)
+            apply_fixes(C, tr, book, u, s, ya, yb)
             if first: relabel(C, tr, u['head'], n, u['ans']); first = False
-            print('SPLIT', book, sq, n, C.pno()); C.next_col(); ya = c
+    pos = (0, S[0]['y0']); end = (len(S) - 1, S[-1]['y1'])
+    while True:
+        free = C.free()
+        if hb(pos, end) <= free + 0.5:
+            put(pos, end); break
+        # 한 단에 다 안 들어가면: 선지 해설(①~⑤, [오답풀이])이 시작하는 자리에서만 나눔(그 선지 해설은 통째로 다음 단)
+        cand = [q for q in items if q > pos and 20 < hb(pos, q) <= free + 0.5]
+        kind = 'item'
+        if not cand:
+            kind = 'line'
+            cand = [(si, c) for si in range(pos[0], len(S)) for c in S[si]['cuts'] if (si, c) > pos and 20 < hb(pos, (si, c)) <= free + 0.5]
+            cand += [(si, S[si]['y0']) for si in range(pos[0] + 1, len(S)) if 20 < hb(pos, (si, S[si]['y0'])) <= free + 0.5]
+        if not cand:
+            if C.y > TOP + 1: C.next_col(); continue
+            raise RuntimeError(f'cannot split {book}{sq}')
+        c = max(cand)
+        put(pos, c)
+        print('SPLIT', kind, book, sq, n, C.pno()); C.next_col(); pos = c
     return u
+
+ITEM_L = re.compile(r'^\s*(?:[①-⑤]|\[)')
+def item_points(u):
+    """해설 안에서 선지 해설이 시작하는 자리(조각 번호, y): ①~⑤ 또는 [오답풀이] 줄 바로 위.
+    [오답풀이] 바로 다음 ①은 머리와 떨어지지 않게 [오답풀이] 위에서만."""
+    pts = []; prev = None
+    for si, s in enumerate(u['strips']):
+        ls = sorted(s['ls'], key=lambda l: l['y0'])
+        for k, q in enumerate(ls):
+            hdr_prev = prev is not None and prev['t'].strip().startswith('[')
+            if ITEM_L.match(q['t']) and not hdr_prev and not (si == 0 and k == 0):
+                if k == 0:
+                    pts.append((si, s['y0']))
+                else:
+                    mid = (ls[k - 1]['y1'] + q['y0']) / 2
+                    cs = [c for c in s['cuts'] if abs(c - mid) < 2.6]
+                    if cs: pts.append((si, min(cs, key=lambda c: abs(c - mid))))
+            prev = q
+    return sorted(set(pts))
 
 # ---------- 문법 해설 새로 짜기 ----------
 PUA = re.compile('[\ue000-\uf8ff]')
@@ -450,15 +501,24 @@ def put_g(C, key, n, ans):
         tot = 2.5 + head_h + PITCH * len(L)
         need = tot if tot <= BOT - TOP else head_h + PITCH * 2
         if C.free() < GAP + need: C.next_col()
-        else: C.y += GAP
+        else: C.gap(GAP)
     # 머리
     y = C.y + 2.5
-    write_head(C.page, TX[C.col][0], y + 8.8, n, ans)
+    write_head(C.page, TX[C.col][0], y + C.dy + 8.8, n, ans)
     C.y = y + head_h
-    for kind, wl, f, last in L:
+    # 선지 해설(①~⑤, [오답풀이]) 시작 줄과 그 길이(줄 수): 한 단에 안 들어가면 통째로 다음 단
+    def is_item(i):
+        kind, wl, f, _ = L[i]
+        if kind == 'wr': return True
+        return f and kind in ('p', 'ans') and wl and wl[0] and wl[0][0][0] == 't' and wl[0][0][1][:1] in CIRC
+    starts = [i for i in range(len(L)) if is_item(i) and not (i > 0 and L[i - 1][0] == 'wr')]
+    ilen = {a: (b - a) for a, b in zip(starts, starts[1:] + [len(L)])}
+    for i, (kind, wl, f, last) in enumerate(L):
+        if i in ilen and i > 0 and C.free() < PITCH * ilen[i] and PITCH * ilen[i] <= BOT - TOP and C.y > TOP + 1:
+            print('SPLIT G item', key, n, C.pno()); C.next_col()
         if C.free() < PITCH: print('SPLIT G', key, n, C.pno()); C.next_col()
         x0, x1 = TX[C.col]
-        bl = C.y + 8.0
+        bl = C.y + C.dy + 8.0
         if kind == 'wr':
             tw = fitz.TextWriter(C.page.rect, color=INK); tw.append((x0, bl), wl, font=F_MJB, fontsize=FS); tw.write_text(C.page)
         else:
@@ -526,9 +586,19 @@ def quick_all(C, X):
             for j in range(len(h['items']), 15):
                 p.draw_line((x0 + c0 + j * cw + cw / 2 - 5, cy + rh / 2), (x0 + c0 + j * cw + cw / 2 + 5, cy + rh / 2), color=BEIGE, width=0.8)
 
-def build(p0):
+LAST_CAP = 24.0      # 회 마지막 단은 간격을 너무 벌리지 않음
+def extras(info):
+    ex = {}
+    for k, v in info.items():
+        if not v['n']: continue
+        e = max(0.0, (v['slack'] - v['gsum'] / v['n']) / (v['n'] + 1))
+        if v['last']: e = min(e, LAST_CAP)
+        ex[k] = e
+    return ex
+
+def build(p0, extra=None):
     X = EX
-    C = Comp(p0)
+    C = Comp(p0); C.extra = extra or {}
     C.new_page(); quick_all(C, X)
     meta = []
     global GAP
@@ -537,6 +607,7 @@ def build(p0):
         for gap in (30.0, 20.0, 14.0, 10.0):
             GAP = gap
             n0 = len(C.out); f0 = len(C.fixlog)
+            C.mark_last = True       # 앞 회의 마지막 단
             C.new_page()
             start = C.pno()
             round_title(C, h)
@@ -551,9 +622,11 @@ def build(p0):
             if not short or gap == 10.0: break
             print('retry', h['no'], 'gap', gap, 'y', round(C.y))
             C.out.delete_pages(range(n0, len(C.out))); del C.fixlog[f0:]
-            C.page = C.out[-1] if len(C.out) else None
+            C.page = C.out[-1] if len(C.out) else None; C.open = False
         GAP = 30.0
         meta.append(dict(no=h['no'], pages=[start, C.pno()]))
+    C.mark_last = True; C.close_col()
+    if extra is None: return C, meta
     C.out.save(M + 'out/a.pdf', garbage=3, deflate=True)
     json.dump(C.fixlog, open(M + 'out/fixlog.json', 'w'), ensure_ascii=False, indent=0)
     for f in C.fixlog: print('FIX', f)
@@ -561,4 +634,6 @@ def build(p0):
     print('pages', len(C.out), meta[:3])
 
 if __name__ == '__main__':
-    build(int(sys.argv[1]) if len(sys.argv) > 1 else 116)
+    p0 = int(sys.argv[1]) if len(sys.argv) > 1 else 116
+    C1, _ = build(p0)                       # 1차: 단마다 남는 높이 재기
+    build(p0, extras(C1.colinfo))           # 2차: 해설 사이 간격 = 단 아래 남는 여백(되도록)
