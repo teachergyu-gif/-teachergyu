@@ -126,10 +126,13 @@ class Comp:
         s = str(n); w = F_NUM.text_length(s, 31.1)
         tw = fitz.TextWriter(p.rect, color=(0.2, 0.2, 0.2))
         if even:
-            p.draw_rect(fitz.Rect(76, 70, 140, 114), color=None, fill=(1, 1, 1)); tw.append((80.7, 103.03), s, font=F_NUM, fontsize=31.1)
+            p.draw_rect(fitz.Rect(76, 70, 140, 112.5), color=None, fill=(1, 1, 1)); tw.append((80.7, 103.03), s, font=F_NUM, fontsize=31.1)
         else:
-            p.draw_rect(fitz.Rect(630, 70, 695, 114), color=None, fill=(1, 1, 1)); tw.append((690.4 - w, 103.03), s, font=F_NUM, fontsize=31.1)
+            p.draw_rect(fitz.Rect(630, 70, 695, 112.5), color=None, fill=(1, 1, 1)); tw.append((690.4 - w, 103.03), s, font=F_NUM, fontsize=31.1)
         tw.write_text(p)
+        # 머리 가로줄은 쪽 번호 가림 상자와 겹치지 않게, 쪽마다 같은 굵기로 다시 그림(원본 선과 같은 자리·색)
+        p.draw_rect(fitz.Rect(76, 113.3, 695, 115.2), color=None, fill=(1, 1, 1))
+        p.draw_rect(fitz.Rect(80.7, 113.9, 690.1, 114.6), color=None, fill=(0.4667,) * 3)
         if len(self.out) > 1:   # 단 구분선(원본 문학 해설 쪽과 같음), 빠른 정답 쪽 제외
             p.draw_line((385.5, 128), (385.5, 1034), color=(0.067,) * 3, width=0.8)
         self.page = p; self.col = 0; self.y = TOP

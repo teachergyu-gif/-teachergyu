@@ -39,15 +39,17 @@ def merge(out_path):
     import compose as C_
     out = fitz.open(); meta = []; pieces = []; fills = []
     for n in range(1, NR + 1):
-        if n > 1 and (len(out) + 1) % 2 == 0:
-            c = C_.Composer(off=len(out)); c.memo_page(); c.flush(); out.insert_pdf(c.out)
+        CV = C_.COVER      # 표지가 1쪽: 쪽 번호 = 문서 안 순서 + CV
+        if n > 1 and (len(out) + CV + 1) % 2 == 0:
+            c = C_.Composer(off=len(out) + CV); c.memo_page(); c.flush(); out.insert_pdf(c.out)
         off = 0 if n == 1 else len(out)
         d = fitz.open(part_path(n)); out.insert_pdf(d)
         if n > 1:
             for k in range(len(d)):
-                renumber(fitz, C_, out[off + k], off + k + 1)
+                renumber(fitz, C_, out[off + k], off + k + 1 + CV)
         for m in json.load(open(part_path(n) + '.json')):
-            m['pages'] = [m['pages'][0] + off, m['pages'][1] + off]; meta.append(m)
+            a = 0 if n == 1 else off + CV
+            m['pages'] = [m['pages'][0] + a, m['pages'][1] + a]; meta.append(m)
         pieces += [[p[0] + off] + p[1:] for p in json.load(open(part_path(n) + '.pieces.json'))]
         fills += [[f[0] + off] + f[1:] for f in json.load(open(part_path(n) + '.fill.json'))]
     out.save(out_path, garbage=3, deflate=True)

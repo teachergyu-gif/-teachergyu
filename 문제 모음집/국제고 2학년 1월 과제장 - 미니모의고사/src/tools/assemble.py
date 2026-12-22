@@ -6,9 +6,9 @@ TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
 subprocess.run(['python3', '-I', '/home/user/-teachergyu/문제 모음집/고2 교육청 주간지/src/cover.py', M + 'out/cover.pdf', TITLE], check=True)
 F = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf')
 body = fitz.open(M + 'out/q2.pdf'); body.insert_pdf(fitz.open(M + 'out/a.pdf'))
-N = len(body)
+N = len(body) + 1      # 표지도 쪽 수에 넣음(표지 1쪽, 쪽 상자는 2쪽부터)
 for i, p in enumerate(body):
-    n = i + 1
+    n = i + 2
     p.draw_rect(fitz.Rect(361, 1056, 410, 1079), color=(0, 0, 0), width=0.6)
     p.draw_line((361, 1079), (410, 1056), color=(0, 0, 0), width=0.6)
     tw = fitz.TextWriter(p.rect)
@@ -22,7 +22,7 @@ out = fitz.open()
 cov = fitz.open(M + 'out/cover.pdf')
 out.insert_pdf(cov)
 k = A4.height / 1116.84; w = 771 * k; x0 = (A4.width - w) / 2
-for i in range(N):
+for i in range(len(body)):
     p = out.new_page(width=A4.width, height=A4.height)
     p.show_pdf_page(fitz.Rect(x0, 0, x0 + w, A4.height), body, i)
 out.subset_fonts()   # 넣은 글꼴은 쓴 글자만 남김(파일이 가볍고 화면에서 빨리 그려짐)

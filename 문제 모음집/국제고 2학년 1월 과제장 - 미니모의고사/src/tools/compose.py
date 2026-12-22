@@ -35,6 +35,7 @@ UNITS = json.load(open(M + 'units.json'))
 GUNITS = json.load(open(M + 'gunits.json'))
 
 TITLE = '국제고 2학년 1월 과제장 - 미니모의고사'
+COVER = 1      # 표지도 쪽 수에 넣음(표지 1쪽, 목차 2쪽)
 NAVY = (0x29 / 255, 0x33 / 255, 0x4A / 255); BEIGE = (0xBD / 255, 0xA8 / 255, 0x95 / 255)
 BEIGE_L = (0xF3 / 255, 0xEE / 255, 0xE9 / 255)
 FONT_SQEB = fitz.Font(fontfile='/usr/share/fonts/truetype/nanum/NanumSquareEB.ttf')
@@ -69,7 +70,8 @@ class Composer:
             p.draw_rect(fitz.Rect(690, 38, 730, 82), color=None, fill=(1, 1, 1))       # 쪽 번호
             tw = fitz.TextWriter(p.rect)
             w = FONT_T.text_length(title, 15.6); tw.append(((W - w) / 2, 58.5), title, font=FONT_T, fontsize=15.6)
-            s = str(n); w = FONT_NUM.text_length(s, 27.6); tw.append((720 - w, 69.3), s, font=FONT_NUM, fontsize=27.6)
+            s = str(n); w = FONT_NUM.text_length(s, 27.6)
+            tw.append((51.1 if n % 2 == 0 else 720 - w, 69.3), s, font=FONT_NUM, fontsize=27.6)   # 짝수 쪽은 왼쪽
             tw.write_text(p)
             self.top = TOP1
             p.draw_line((DIV_X, 180), (DIV_X, DIV_Y1), color=(0, 0, 0), width=LW)
@@ -464,7 +466,7 @@ def g_order(C, keys):
 
 def build(only=None, part=False):
     """part: 목차 없이 이 회차(들)만, 첫 쪽을 홀수(1쪽)로 짬 — par.py가 회차별로 동시에 짜서 합침"""
-    C = Composer(); meta = []
+    C = Composer(off=0 if part else COVER); meta = []
     if not part: C.new_page(first=True, title=TITLE)        # 1쪽: 목차(뒤에 toc.py로 채움)
     for r in plan():
         if only and r['no'] not in only: continue
@@ -472,7 +474,7 @@ def build(only=None, part=False):
         if r['no'] != 1 and (len(C.out) + C.off + 1) % 2 == 0:   # 2회차부터는 홀수 쪽에서 시작(앞에 MEMO 쪽)
             C.memo_page()
         C.new_page(cap=CAP_LAST)
-        p_start = len(C.out)
+        p_start = len(C.out) + C.off
         nq = sum(b - a + 1 for k in ('bi', 'po', 'pr') for a, b in [r[k][1]]) + 3
         C.round_label(r['no'], nq)
         for key in ('bi', 'po', 'pr'):
@@ -492,7 +494,7 @@ def build(only=None, part=False):
             u = GUNITS[rr][q]
             put_unit(C, 'G', u, n=n, gap=GAP_SET, gs=gs, last=gi == len(order) - 1)
             items.append(dict(no=n, src='G', sq=k, gen='문법', unit=unit, gs=gs)); n += 1
-        meta.append(dict(no=r['no'], pages=[p_start, len(C.out)], items=items, plan=r))
+        meta.append(dict(no=r['no'], pages=[p_start, len(C.out) + C.off], items=items, plan=r))
     C.flush(CAP_LAST)
     return C, meta
 if __name__ == '__main__':
