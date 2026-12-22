@@ -24,7 +24,7 @@ body = fitz.open(M + 'out/body.pdf')
 A4 = fitz.paper_rect('a4')
 out = fitz.open()
 cov = fitz.open(M + 'out/cover.pdf')
-out.insert_pdf(cov)
+# out.insert_pdf(cov)   # 표지는 넣지 않음(사용자 요청). 쪽 번호는 표지를 1쪽으로 센 그대로(목차 2쪽)
 k = A4.height / 1116.84; w = 771 * k; x0 = (A4.width - w) / 2
 for i in range(len(body)):
     p = out.new_page(width=A4.width, height=A4.height)
