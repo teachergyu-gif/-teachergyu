@@ -418,8 +418,9 @@ def split_word(word, room, runs):
         w += part_w(k, c, runs)
         if w > room: break
         cut = i + 1
+    # 반응식 덩어리는 '+' 또는 '→' 바로 뒤에서만 나눔(보통 낱말은 나누지 않음)
+    while cut > 0 and not (chars[cut - 1][0] == 't' and chars[cut - 1][1] in '+→'): cut -= 1
     if cut < 2 or len(chars) - cut < 2: return None, word
-    while cut > 2 and chars[cut][0] == 't' and chars[cut][1] in ',.)’”\'』」→+': cut -= 1     # 문장 부호로 줄 시작 안 함
     def pack(cs):
         out = []
         for k, c in cs:
@@ -443,7 +444,10 @@ def para_lines(text, runs, x0, x1, first_indent):
         else:
             # 이 줄이 양쪽 맞춤으로 너무 벌어지면(띄어쓰기 2.2칸 넘게) 다음 낱말(긴 인용 등)을 글자 단위로 나눠 채움
             slack = avail - cw
-            wide = len(cur) == 1 or sp + slack / (len(cur) - 1) > sp * 2.2
+            gw = float('inf') if len(cur) == 1 else sp + slack / (len(cur) - 1)
+            plain = ''.join(x for k_, x in word if k_ == 't')
+            long_tok = any(c in plain for c in '+→‘’') or len(plain) >= 8      # 반응식·긴 인용 덩어리
+            wide = gw > sp * 2.2 and any(c in plain for c in '+→')
             head, rest = split_word(word, avail - cw - sp, runs) if wide else (None, word)
             if head:
                 cur.append(head); lines.append(cur); cur = [rest]; cw = width_of(rest)
@@ -510,15 +514,21 @@ def g_height(paras, runs, col):
         h += PITCH * len(para_lines(t, runs, (x0, x0 + HANG), x1, 0))
     return h
 
-def put_g(C, key, n, ans):
-    r = int(key.split('-')[0])
-    runs = pua_runs(r) if EG[key]['pua'] else {}
-    paras = g_paras(key, ans)
+def put_g(C, key, n, ans, paras=None):
+    if paras is None:
+        r = int(key.split('-')[0])
+        runs = pua_runs(r) if EG[key]['pua'] else {}
+        paras = g_paras(key, ans)
+    else: runs = {}
     # 문단 → 줄 목록
     L = []   # (kind, words, first_line_of_para, last_line_of_para)
     for kind, t in paras:
         if kind == 'wr': L.append(('wr', t, True, True)); continue
         x0, x1 = TX[0]
+        if kind == 's':      # 선지 해설 안의 딸린 문단: 첫 줄도 내어쓴 자리에서
+            ls = para_lines(t, runs, (x0 + HANG, x0 + HANG), x1, 0)
+            for i, wl in enumerate(ls): L.append(('s', wl, False, i == len(ls) - 1))
+            continue
         ls = para_lines(t, runs, (x0, x0 + HANG), x1, 0)
         if len(ls) == 1 and ls[0] and len(ls[0]) == 1 and ls[0][0] == [('t', t)] and t in CIRC:
             L.append(('ans', ls[0], True, True)); continue
@@ -552,6 +562,20 @@ def put_g(C, key, n, ans):
             lx = x0 if f else x0 + HANG
             draw_line(C.page, wl, lx, bl, x1 - lx, not last, runs)
         C.y += PITCH
+
+# 원본 해설 그림 대신 글로 새로 짜는 해설(사용자 요청: 줄이 너무 벌어지지 않게): (회, 문항) → 문단 목록
+# 원본 오류 고침: ④ [ⓐ의 과정]의 끼어든 조각 '아산화질소+산소 원자→일산화질소,' 뺌, 띄어쓰기('라디칼, 일산화염소', '재생되어 염소', '[ⓐ의 과정] 아산화질소는', '라디칼+산소원자')
+RETYPE = {(14, 3): [
+ ('p', '④ ⓐ에서는 일산화질소가 오존과 반응하여 이산화질소와 산소 분자가 생성되는 과정을 거친다. ⓑ에서는 염소 라디칼이 오존과 반응하여 산소 분자가 생성되는 과정을 거친다. ⓐ와 ⓑ는 모두 오존과의 반응을 통해 산소 분자가 생성되는 과정을 거친다.'),
+ ('s', '[ⓐ의 과정] 아산화질소는 산소 원자와의 반응 등을 거쳐 일산화질소가 생성된다.'),
+ ('s', '일산화질소+오존→이산화질소, 산소 분자, 이산화질소+산소 원자→일산화질소, 산소의 반응에서 일산화질소가 재생되어 다시 일산화질소+오존→이산화질소, 산소 분자, 이산화질소+산소 원자→일산화질소, 산소의 반응에서 일산화질소가 재생되어 위의 과정이 계속 반복되므로 오존층이 파괴되는 것이다.'),
+ ('s', '[ⓑ의 과정] CFC(자외선 흡수)→염소 라디칼, 염소 라디칼+오존→산소 분자, 일산화염소 라디칼, 일산화염소 라디칼+산소원자→염소 라디칼의 반응에서 염소 라디칼이 재생되어 염소 라디칼+오존→산소 분자, 일산화염소 라디칼, 일산화염소 라디칼+산소원자→염소 라디칼의 반응에서 염소 라디칼이 재생되어 위의 과정이 계속 반복되므로 오존층이 파괴되는 것이다.'),
+ ('wr', '[오답풀이]'),
+ ('p', '① ⓐ에서 산소 원자와 이산화질소가 반응하여 일산화질소와 산소 분자를 만드는데, 여기서 일산화질소가 오존을 분해하는 촉매이다. ⓑ에서 산소 원자와 일산화염소 라디칼이 반응하여 염소 라디칼을 생성하는데, 여기서 염소 라디칼이 촉매이다.'),
+ ('p', '② ⓐ에서는 아산화질소가 산소 원자와의 반응 등을 거쳐 일산화질소를 생성한 뒤, ‘일산화질소+오존→이산화질소, 산소 분자’, ‘이산화질소+산소 원자→일산화질소, 산소’의 반응이 일어난다. 일산화질소가 재생되어 ‘일산화질소+오존→이산화질소, 산소 분자’, ‘이산화질소+산소 원자→일산화질소, 산소’의 반응이 또 일어날 것이다. 그리고 일산화질소가 다시 재생이 되었으므로 ⓐ가 계속 반복될 것이다. ⓑ에서는 ‘CFC(자외선 흡수)→염소 라디칼’, ‘염소 라디칼+오존→산소 분자, 일산화염소 라디칼’, ‘일산화염소 라디칼+산소원자→염소 라디칼’의 반응이 일어난다. 염소 라디칼이 재생되어 ‘염소 라디칼+오존→산소 분자, 일산화염소 라디칼’, ‘일산화염소 라디칼+산소원자→염소 라디칼’의 반응이 다시 일어났으므로 ⓑ가 계속 반복될 것이다. ⓐ와 ⓑ 모두 오존과 반응하는 물질인 일산화질소, 염소 라디칼이 계속 재생됨으로써 반응이 반복된다.'),
+ ('p', '③ 오존의 분해를 촉진하는 촉매가 관여하면 오존량이 감소할 수 있다. ⓐ에서는 촉매인 일산화질소가 재생되면서, ⓑ에서는 촉매인 염소 라디칼이 재생되면서 ⓐ, ⓑ가 계속 반복되어 오존량이 적정 수준에서 유지되는 것을 막는다.'),
+ ('p', '⑤ ⓐ에서는 토양 미생물 활동 등으로 생성된 아산화질소의 일부가 성층권으로 이동한 뒤 성층권에 있는 산소 원자와 반응을 거쳐 일산화질소로 전환되고, 일산화질소는 오존과 반응하여 이산화질소와 산소 분자를 만들고, 이렇게 생성된 이산화질소는 다시 산소 원자와 반응하여 일산화질소를 생성한다. 여기에는 물질이 자외선을 흡수하는 과정이 없다. 이와 달리 ⓑ에서는 성층권으로 이동한 CFC가 파장이 짧고 강한 자외선을 흡수하여 CFC의 염소와 탄소 등의 결합이 끊어져 오존 분해를 촉진하는 염소 라디칼 촉매를 생성한다. 따라서 ⓑ는 ⓐ와 달리 성층권으로 이동한 물질이 자외선을 흡수함으로써 촉발되는 반응이다.'),
+]}
 
 # ---------- 회 머리 · 빠른 정답 ----------
 FORCE_PAGE = {(10, 11)}     # (회, 문항): 이 해설은 다음 쪽에서 시작(사용자 요청)
@@ -644,7 +668,9 @@ def build(p0, extra=None):
             for it in h['items']:
                 src = it['src']
                 if (h['no'], it['no']) in FORCE_PAGE and C.y > TOP + 1: C.after_title = False; C.new_page()
-                if src[0] in 'BM':
+                if (h['no'], it['no']) in RETYPE:
+                    put_g(C, None, it['no'], it['ans'], paras=RETYPE[(h['no'], it['no'])])
+                elif src[0] in 'BM':
                     u = put_src(C, src[0], int(src[1:]), it['no'])
                     assert u['ans'] == it['ans'], (h['no'], it)
                 else:
