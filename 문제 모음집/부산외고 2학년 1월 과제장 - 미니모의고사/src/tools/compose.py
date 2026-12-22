@@ -48,7 +48,7 @@ class Composer:
         self.off = off      # 쪽 번호 = 이 문서 안 쪽 순서 + off
         self.out = fitz.open(); self.page = None; self.col = 1; self.y = 0; self.top = TOP
         self.ops = []; self.seg = 0; self.nstretch = 0; self.last_cap = CAP; self.gsum = 0.0
-        self.after_label = False; self.snug = False
+        self.after_label = False; self.snug = False; self.fixed_next = None
     def flush(self, cap=CAP):
         if self.page is None: return
         slack = BOT - self.y
@@ -60,6 +60,8 @@ class Composer:
         self.ops = []; self.seg = 0; self.nstretch = 0; self.gsum = 0.0
     def op(self, fn): self.ops.append((self.seg, fn))
     def gap(self, g):
+        if self.fixed_next is not None:      # 이 간격은 늘이지 않고 정한 만큼만(다른 간격은 단 아래 여백과 같게 늘임)
+            self.y += g + self.fixed_next; self.fixed_next = None; return
         self.y += g; self.seg += 1; self.nstretch += 1; self.gsum += g
     def new_page(self, first=False, title=None, cap=CAP, memo=False):
         self.flush(cap)
@@ -478,7 +480,8 @@ def g_order(C, keys):
 START = None
 SPREAD_LOG = []
 # 사용자 요청(2, 4, 6, 8, 10회차 5번): 이 세트 첫 문항이 든 단은 늘이지 않음(지문 바로 아래에 붙임, 아래 여백 많아도 됨)
-SNUG = {(2, 1), (4, 1), (6, 1), (8, 1), (10, 1)}       # (회, 세트 번호: 0 비문학, 1 운문, 2 산문)
+SNUG = {(4, 1), (6, 1), (8, 1), (10, 1)}
+FIX_FIRST = {(2, 1)}     # 2회차: 5번 위 간격만 고정(24 + SNUG_E), 5, 6번 사이는 단 아래 여백과 같게 넓힘       # (회, 세트 번호: 0 비문학, 1 운문, 2 산문)
 SNUG_E = 16.0                      # 그 단 간격에 더하는 최대(기본 24pt → 40pt)
 BRK_OVERRIDE = {(2, 1): {7}}       # 2회차: 5, 6번 같은 단, 7번은 다음 단(그다음 단은 비움)
 NO_ORPHAN = {'M134'}               # 10회차 5~7번 지문: 끝 줄을 아래 여백에 넣지 않고 다음 단으로
@@ -535,7 +538,9 @@ def place_sets(C, rno, sets):
         for j, u in enumerate(S['U'][1:]):
             q = S['n0'] + j
             if q in brk and C.y > C.top + 1: C.next_col(cap=(BOT - C.y) / 2)
+            if j == 0 and (rno, i) in FIX_FIRST: C.fixed_next = SNUG_E
             put_unit(C, S['bk'], u, n=q)
+            C.fixed_next = None
             if j == 0 and (rno, i) in SNUG: C.snug = True
         sp, scol, stop = starts[i]; ep = len(C.out) + C.off
         if rno != 1 and i > 0 and i not in defer and sp // 2 != ep // 2 and not (sp % 2 == 0 and scol == 0 and stop):
