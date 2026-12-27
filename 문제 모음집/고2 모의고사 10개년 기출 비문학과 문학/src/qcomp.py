@@ -33,6 +33,12 @@ class QBook:
         self.pages = []                              # [{'kind':'q'|'memo', 'cols':[Col,Col], 'label':..}]
         self.slim = Slim()
     def pno(self, i): return self.first_no + i
+    def patches(self, key):
+        if not hasattr(self, '_pt'): self._pt = {}
+        if key not in self._pt:
+            f = os.path.join(G, 'patches', key + '.json')
+            self._pt[key] = json.load(open(f)) if os.path.exists(f) else []
+        return self._pt[key]
     def newpage(self, top=TOP):
         self.pages.append(dict(kind='q', cols=[Col(top), Col(TOP)], label=None))
         self.ci = 0
@@ -117,6 +123,24 @@ class QBook:
                     r = fitz.Rect(it['r'])
                     dest = fitz.Rect(X - 3 * it['s'], it['y'], X - 3 * it['s'] + r.width * it['s'], it['y'] + it['h'])
                     pg.show_pdf_page(dest, T, j, clip=r)
+                    for pt in self.patches(it['key']):          # 문항 번호 새로 매김
+                        if pt['pn'] != it['pn']: continue
+                        R = fitz.Rect(pt['rect'])
+                        if not (r.x0 - 1 <= (R.x0 + R.x1) / 2 <= r.x1 + 1 and r.y0 <= (R.y0 + R.y1) / 2 <= r.y1): continue
+                        s = it['s']; ox = X - 3 * s
+                        mp = lambda x, y: (ox + (x - r.x0) * s, it['y'] + (y - r.y0) * s)
+                        a0 = mp(R.x0, R.y0); a1 = mp(R.x1, R.y1)
+                        pg.draw_rect(fitz.Rect(a0, a1), color=None, fill=(1, 1, 1), overlay=True)
+                        size = pt['size'] * s * 0.98
+                        if pt.get('fit'):
+                            wmax = (pt['x1'] - pt['x']) * s
+                            w = font(pt['font']).text_length(pt['text'], size)
+                            if w > wmax: size *= wmax / w
+                        bx, by = mp(pt['x'], pt['base'])
+                        if pt['align'] == 'c':
+                            bx = (mp(pt['x'], 0)[0] + mp(pt['x1'], 0)[0]) / 2; al = 'c'
+                        else: al = 'l'
+                        text(pg, bx, by, pt['text'], pt['font'], size, (0, 0, 0), al)
 if __name__ == '__main__':
     import frame
     frame.CHARS |= set('리치아카데미 | 고2 이재규T 전국연합학력평가년월 모의고사 10개년 기출 비문학과 문학 1권 2권 MEMO 0123456789')

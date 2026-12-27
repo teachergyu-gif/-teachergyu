@@ -3,6 +3,7 @@ N. ③ / ③ 정답 해설 / [오답풀이] / ① … (내어쓰기)"""
 import pymupdf as fitz, json, sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import frame
+from renum import newno
 from frame import *
 G = frame.G
 SZ = 11.0            # 해설 글자 크기(842 기준, 춘향전 문제 은행 7.76pt×1.415)
@@ -106,7 +107,8 @@ def strip_sym(t):
 def block(key, n):
     e = R[key]['ex'].get(str(n)); a = R[key]['ans'][str(n)]
     pieces = []
-    head = [Line(HPITCH, [(0.0, f'{n}. ', HSZ, True), (tw(f'{n}. ', HSZ, True), a, HSZ, True)])]
+    nn = newno(key, n)                       # 회차마다 1번부터 새 번호
+    head = [Line(HPITCH, [(0.0, f'{nn}. ', HSZ, True), (tw(f'{nn}. ', HSZ, True), a, HSZ, True)])]
     p0 = list(head)
     if e is None:
         p0 += para_lines('(해설 없음)'); return [p0]
@@ -154,7 +156,7 @@ class EBook:
         top = TOP + LABEL_H + LABEL_GAP + rows * ROWH + TGAP
         self.newpage(top)
         self.pages[-1]['label'] = title
-        self.pages[-1]['table'] = [(n, A[str(n)]) for n in nums]
+        self.pages[-1]['table'] = [(newno(key, n), A[str(n)]) for n in nums]
         start = len(self.pages) - 1
         for n in nums:
             pieces = block(key, n)

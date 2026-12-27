@@ -52,11 +52,23 @@ class Ink:
         """머리 가로줄 아래 y, 꼬리 가로줄 위 y(없으면 기본값)"""
         self.rows(pn, 0, 1); a = self.c[pn] < 160; k = DPI / 72
         frac = a.mean(1)
+        d4 = int(4 * k)
+        W_ = a.shape[1]
+        def longrun(i):
+            r = a[i]; best = cur = 0
+            for v in r[::2]:
+                cur = cur + 1 if v else 0; best = max(best, cur)
+            return best * 2 / W_
+        def rule(i):      # 쪽 너비 60% 이상 이어진 가는 가로선(위아래 4pt는 성김). 글자 줄, 단 안 상자 선과 구별
+            return frac[i] > 0.45 and frac[max(0, i - d4)] < 0.3 and frac[min(len(frac) - 1, i + d4)] < 0.3 and longrun(i) > 0.6
         top = 0.13 * H; bot = 0.905 * H
+        last = None
         for i in range(int(0.08 * H * k), int(0.17 * H * k)):
-            if frac[i] > 0.45: top = max(top, (i + 1) / k + 1.5)
+            if rule(i):
+                if last is not None and i - last > 8 * k: break     # 머리 선 묶음(첫 묶음)만
+                top = max(top, (i + 1) / k + 1.5); last = i
         for i in range(int(0.97 * H * k), int(0.86 * H * k), -1):
-            if frac[i] > 0.45: bot = min(bot, i / k - 1.5)
+            if rule(i): bot = min(bot, i / k - 1.5)
         return top, bot
     def bbox_y(self, pn, x0, x1, ya, yb):
         r, k = self.rows(pn, x0, x1)
@@ -70,8 +82,8 @@ def run(key):
     W, H = d[0].rect.width, d[0].rect.height
     (l0, l1), (r0, r1) = vgeom.vcols(d)
     gut = (l1 + r0) / 2
-    cols = [(l0 - 3, min(l1 + 4, gut - 2)), (max(r0 - 3, gut + 2), r1 + 4)]
-    vw = max(cols[0][1] - cols[0][0], cols[1][1] - cols[1][0])
+    cols = [(l0 - 3, gut - 2), (max(r0 - 3, gut + 2), min(r1 + 12, W - 8))]   # 단 오른쪽 끝은 넉넉히(줄 끝이 조금 긴 줄이 잘리지 않게)
+    vw = max(l1 - l0 + 7, r1 - r0 + 7)          # 배율은 글 너비로(잘라 낼 범위는 위처럼 넉넉히)
     scale = COLW / vw
     ink = Ink(d)
     # 단 줄 흐름
