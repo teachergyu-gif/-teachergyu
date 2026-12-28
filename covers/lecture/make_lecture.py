@@ -80,9 +80,11 @@ def page(theme, title, eyebrow, sub, foot):
     fonts = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in
                     ["@fontsource/noto-sans-kr/400.css", "@fontsource/noto-sans-kr/500.css", "@fontsource/noto-sans-kr/700.css",
                      "@fontsource/noto-sans-kr/900.css", "@kfonts/nanum-square-round/index.css"])
-    size = fit(title, 64, 5)
-    w = title.split()
-    title_html = (e(" ".join(w[:-1])) + " <em>" + e(w[-1]) + "</em>") if len(w) > 1 else e(title)
+    lines = [l.strip() for l in title.split("|")]  # "|" = 줄바꿈
+    size = fit(max(lines, key=len), 64, 5)
+    w = lines[-1].split()
+    last = (e(" ".join(w[:-1])) + " <em>" + e(w[-1]) + "</em>") if len(w) > 1 else e(lines[-1])
+    title_html = "<br>".join([e(l) for l in lines[:-1]] + [last])
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{fonts}<style>
 @page{{size:A4;margin:0}} body{{margin:0}} *{{box-sizing:border-box}}
 .cv{{position:relative;width:210mm;height:297mm;overflow:hidden;background:#fff}}
