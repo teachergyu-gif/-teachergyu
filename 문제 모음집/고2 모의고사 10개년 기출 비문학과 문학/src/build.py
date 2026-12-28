@@ -9,9 +9,11 @@ G = frame.G
 COVER_SRC = '/home/user/-teachergyu/covers/월간지/부산외고 1학년 비문학 월간지 표지.pdf'
 HINFO = '리치아카데미 | 고2'
 def keys_of(vol):
-    ys = range(2017, 2022) if vol == 1 else range(2022, 2027)
     ks = sorted(os.path.basename(f)[:-5] for f in os.listdir(G + '/units') if f.endswith('.json'))
-    return [k for k in ks if int(k[:4]) in ys]
+    return ks[(vol - 1) * 10:vol * 10]          # 40회를 10회씩 4권
+def yr_of(ks):
+    (y0, m0), (y1, m1) = ks[0].split('_'), ks[-1].split('_')
+    return f'{y0}년 {int(m0)}월~{y1}년 {int(m1)}월'
 def cover(title):
     d = fitz.open(COVER_SRC); p = d[0]
     r = p.search_for('부산외고 1학년 비문학 월간지')[0]
@@ -31,7 +33,8 @@ def toc(pg, title, rows):
     r = fitz.Rect(754 - w - 16, 82, 754, 106)
     pg.draw_rect(r, color=(0.0667,) * 3, width=1.2, radius=0.3)
     text(pg, r.x0 + 8, 99.5, '이재규T', 'black', 14, (0.0667,) * 3)
-    text(pg, LX, 190, title, 'sansb', 25, (0.0667,) * 3)
+    tsz = min(25.0, 25.0 * (754 - LX) / font('sansb').text_length(title, 25))
+    text(pg, LX, 190, title, 'sansb', tsz, (0.0667,) * 3)
     pg.draw_line((LX, 222), (754, 222), color=NAVY, width=3.2)
     y = 285
     text(pg, LX, y, 'PART 01', 'sqeb', 15, (0.85, 0.5, 0.18), spacing=0.12)
@@ -50,7 +53,7 @@ def toc(pg, title, rows):
         y += step
 def build(vol, outp):
     ks = keys_of(vol)
-    yr = '2017~2021' if vol == 1 else '2022~2026'
+    yr = yr_of(ks)
     book = f'고2 모의고사 10개년 기출 비문학과 문학 {vol}권'
     title = f'{book} ({yr})'
     frame.CHARS |= ecomp.need_chars() | set(title + HINFO + '이재규T RICH ACADEMY PART 비문학과 문학 기출 문제 해설 정답및 전국연합학력평가 년월 고2 p.0123456789 MEMO ~')
