@@ -353,6 +353,11 @@ def h8(T, kind=None, pal=None):
 {"".join(cols)}{homework_desk(lav, deep, yel) if kind == "hw" else ""}<polyline points="{trail}" fill="none" stroke="{deep}" stroke-width=".55" stroke-dasharray="1.2 2" stroke-linecap="round"/>
 {end_mark}</svg>"""
     a, b = split_title(T["title"])
+    ex = os.environ.get("COVER_EXTRA", "")  # e.g. "1권|2017년 3월 ~ 2019년 6월"
+    extra = ""
+    if ex:
+        head, _, rest = ex.partition("|")
+        extra = f'<div><div class="ex"><b>{e(head)}</b>{e(rest)}</div></div>' if rest else f'<div><div class="ex">{e(head)}</div></div>'
     css = f"""
 .cv{{background:#fff}} .full{{position:absolute;inset:0;width:210mm;height:297mm}}
 .strip{{position:absolute;right:14mm;top:0;bottom:0;width:10mm;background:{lav}}}
@@ -364,11 +369,13 @@ def h8(T, kind=None, pal=None):
 .tb div+div{{padding-left:22mm}} .tb b{{font:{bw} 1em '{bf}';color:{lav}}}
 .badge{{display:inline-block;vertical-align:middle;margin-left:5mm;letter-spacing:.02em;white-space:nowrap;{BADGES[os.environ.get('COVER_BADGE', 'solid')]}}}
 .sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
+.ex{{margin:4mm 0 0 22mm;display:inline-flex;align-items:center;gap:3mm;font:400 12pt '{body_f}';color:{deep};letter-spacing:.02em}}
+.ex b{{background:{deep};color:#fff;font:800 12pt/1 '{body_f}';padding:1.8mm 4mm;border-radius:10mm;letter-spacing:.04em}}
 .bt{{position:absolute;left:20mm;bottom:15mm;display:flex;align-items:center;gap:8mm;font:700 8.5pt '{body_f}';color:{deep}}}
 .bt img{{width:16mm}}"""
     body = "".join(f'<link rel="stylesheet" href="file://{NM}/{u}">' for u in H8_LINKS) + f"""{svg}<div class="strip"></div><div class="vt"><b>{e(T['school']).replace(' ', '<i style="display:inline-block;height:1.2mm"></i>')}</b><span>{SLOGAN}</span></div>
 <div class="cap">{SERIES}<span>　{e(T['subject'])}, 생각의 힘을 키우다</span></div>
-<div class="tb"><div>{f'<b>{e(b)}</b>' if not a else e(a)}</div>{f'<div><b>{e(b)}</b></div>' if a else ''}<div class="sub">{e(T['school'])}</div></div>
+<div class="tb"><div>{f'<b>{e(b)}</b>' if not a else e(a)}</div>{f'<div><b>{e(b)}</b></div>' if a else ''}<div class="sub">{e(T['school'])}</div>{extra}</div>
 <div class="bt"><img src="{LOGO}"><span>{TEACHER} 지음</span></div>"""
     return css, body
 
