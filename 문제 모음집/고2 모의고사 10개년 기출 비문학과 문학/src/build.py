@@ -80,9 +80,12 @@ def toc_mg(pg, book, rng, rows, quick_p, nq, notes):
         bl = y + rh / 2 + 1
         text(pg, L0 + 13, bl, f'[{no}회차]', 'sqeb', 12.6, NAVY)
         gx = L0 + 13 + font('sqeb').text_length('[10회차]', 12.6) + 8
-        gw = text(pg, gx, bl - 0.2, name, 'sqb', 9.4, GREY)
+        s1 = f'p. {qp}'
+        room = xs1 - font('lsr').text_length(s1, 12) - 5 - 16 - gx       # 점선 자리를 남기고
+        nsz = min(9.4, 9.4 * room / font('sqb').text_length(name, 9.4))
+        gw = text(pg, gx, bl - 0.2, name, 'sqb', nsz, GREY)
         text(pg, L1 - 13, bl, f'해설 p. {ep}', 'sqb', 10, NAVY, 'r')
-        s1 = f'p. {qp}'; text(pg, xs1, bl, s1, 'lsr', 12, INK, 'r')
+        text(pg, xs1, bl, s1, 'lsr', 12, INK, 'r')
         leader(gx + gw + 6, xs1 - font('lsr').text_length(s1, 12) - 5, bl - 3.3)
         y += rh
     bl = y + rh / 2 + 1
@@ -128,6 +131,7 @@ def toc_mg(pg, book, rng, rows, quick_p, nq, notes):
             x += w
 def build(vol, outp):
     ks = keys_of(vol)
+    off = (vol - 1) * 10                     # 회차는 권을 이어서(2권 11회차부터)
     rng = yr_of(ks)
     book = f'고2 모의고사 10개년 기출 비문학과 문학 {vol}권'
     title = f'{book} ({rng})'
@@ -139,7 +143,7 @@ def build(vol, outp):
     for i, k in enumerate(ks):
         y, m = k.split('_')
         nq = len(ecomp.nums_of(k)); nqs.append(nq)
-        qstart[k] = Q.round(k, dict(no=i + 1, tag=f'{y}년 {int(m)}월', nq=nq))
+        qstart[k] = Q.round(k, dict(no=off + i + 1, tag=f'{y}년 {int(m)}월', nq=nq))
     Q.flush(Q.col, qcomp.CAPLAST)
     if (2 + len(Q.pages)) % 2 == 0: Q.pages.append(dict(kind='memo'))   # 빠른 정답은 홀수 쪽, 해설은 짝수 쪽에서
     Q.render()
@@ -149,18 +153,18 @@ def build(vol, outp):
     estart = {}; rounds = []
     for i, k in enumerate(ks):
         y, m = k.split('_')
-        estart[k] = E.round(k, dict(title=f'{i + 1}회차 정답 및 해설', sub=f'{y}년 {int(m)}월 고2 전국연합학력평가'), ecomp.nums_of(k))
+        estart[k] = E.round(k, dict(title=f'{off + i + 1}회차 정답 및 해설', sub=f'{y}년 {int(m)}월 고2 전국연합학력평가'), ecomp.nums_of(k))
         A = ecomp.R[k]['ans']
-        rounds.append((i + 1, {ecomp.newno(k, n): A[str(n)] for n in ecomp.nums_of(k)}))
+        rounds.append((off + i + 1, {ecomp.newno(k, n): A[str(n)] for n in ecomp.nums_of(k)}))
     if (E.first_no + len(E.pages) - 1) % 2 == 0: E.pages.append(dict(kind='memo'))   # 마지막 쪽이 짝수면 MEMO
     E.render()
-    quick_all(body[quick_p - 1], rounds, f'{book}  1회차 ~ {len(ks)}회차')
+    quick_all(body[quick_p - 1], rounds, f'{book}  {off + 1}회차 ~ {off + len(ks)}회차')
     total = len(body)
     kinds = ['toc'] + [P['kind'] for P in Q.pages] + ['quick'] + [P['kind'] for P in E.pages]
     rows = []
     for i, k in enumerate(ks):
         y, m = k.split('_')
-        rows.append((i + 1, f'{y}년 {int(m)}월 고2 전국연합학력평가', 2 + qstart[k], E.first_no + estart[k]))
+        rows.append((off + i + 1, f'{y}년 {int(m)}월 고2 전국연합학력평가', 2 + qstart[k], E.first_no + estart[k]))
     orig = '16~45번' + ('(2026년은 11~23번, 31~45번)' if any(k.startswith('2026') for k in ks) else '')
     notes = [f'이 책은 고2 전국연합학력평가 10회분({rng})에서 비문학(독서)과 문학 문항만 모은 기출 문제집입니다.',
              f'문항 번호는 회차마다 1번부터 새로 매겼습니다. 원래 시험의 {orig}입니다.',
