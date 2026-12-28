@@ -97,7 +97,7 @@ def page(theme, title, eyebrow, sub, foot):
 .lg{{position:absolute;right:22mm;bottom:14mm;width:18mm}}
 .by{{position:absolute;left:22mm;bottom:16mm;font:700 9pt '나눔스퀘어라운드';color:#7A7F87}}
 </style></head><body><div class="cv">{scene(theme, theme)}
-<div class="tx"><div class="eye">{e(eyebrow)}</div><div class="ti">{title_html}</div><div class="sub">{e(sub)}</div>
+<div class="tx"><div class="eye">{e(eyebrow)}</div><div class="ti">{title_html}</div>{f'<div class="sub">{e(sub)}</div>' if sub else ''}
 <div class="rule"></div><div class="ft">{e(foot)}</div></div>
 <div class="by">이재규T 지음</div><img class="lg" src="{LOGO}"></div></body></html>"""
 
