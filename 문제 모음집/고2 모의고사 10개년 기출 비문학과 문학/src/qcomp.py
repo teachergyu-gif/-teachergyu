@@ -114,8 +114,11 @@ class QBook:
             P['page'] = pg.number
             if P['kind'] == 'memo':
                 memo(pg); continue
-            if P['label']: label(pg, LX, TOP, P['label'])
-            divider(pg)
+            if P['label']:
+                L = P['label']
+                if isinstance(L, dict): qband(pg, LX, TOP - 1, L['no'], L['tag'], L['nq'])
+                else: label(pg, LX, TOP, L)
+            divider_q(pg)
             for ci, c in enumerate(P['cols']):
                 X = (LX, RX)[ci]
                 for it in c.items:

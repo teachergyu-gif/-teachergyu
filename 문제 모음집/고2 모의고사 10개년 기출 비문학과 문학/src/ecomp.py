@@ -16,6 +16,7 @@ CAPE = 60.0          # 해설 사이에 더할 수 있는 최대
 CAPLAST = 18.0       # 회차 마지막 단
 TGAP = 2.5 * PITCH   # 빠른 정답표와 첫 해설 사이(고정)
 LABEL_H = 33.0; LABEL_GAP = 14.0; ROWH = 22.0
+EB_H = 28.4; EB_GAP = 6.0; ERH = 19.7
 CIR = '①②③④⑤'
 R = json.load(open(G + '/ex.json')); OCC = json.load(open(G + '/occ.json'))
 _W = {}
@@ -152,9 +153,10 @@ class EBook:
     def round(self, key, title, nums):
         if self.pages: self.flush(self.col)
         A = R[key]['ans']
-        rows = (len(nums) + 9) // 10
-        top = TOP + LABEL_H + LABEL_GAP + rows * ROWH + TGAP
+        rows = (len(nums) + 4) // 5                 # 미니모의고사 양식: 왼쪽 단에 띠 + 5칸 정답표, 오른쪽 단은 맨 위부터
+        top = TOP + EB_H + EB_GAP + rows * ERH + TGAP
         self.newpage(top)
+        self.pages[-1]['cols'][1] = Col(TOP)
         self.pages[-1]['label'] = title
         self.pages[-1]['table'] = [(newno(key, n), A[str(n)]) for n in nums]
         start = len(self.pages) - 1
@@ -190,10 +192,11 @@ class EBook:
         for P in self.pages:
             pg = out.new_page(width=PW, height=PH); P['page'] = pg.number
             if P['kind'] == 'memo': memo(pg); continue
-            divider(pg, P['cols'][0].top - 8 if P['label'] else 141.8)
+            divider(pg, 141.8)
             if P['label']:
-                label(pg, LX, TOP, P['label'])
-                draw_table(pg, TOP + LABEL_H + LABEL_GAP, P['table'])
+                L = P['label']
+                eband(pg, LX, TOP, L['title'], L.get('sub', ''))
+                etable5(pg, LX, TOP + EB_H + EB_GAP, P['table'])
             for ci, c in enumerate(P['cols']):
                 X = (LX, RX)[ci]
                 for it in c.items:
