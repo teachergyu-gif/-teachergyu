@@ -2,6 +2,7 @@
 Usage:
   python3 covers/new_cover.py concept "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"   (자모 계단과 리본)
   python3 covers/new_cover.py homework "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>" ["1권|2017년 3월 ~ 2019년 6월"]   (과제장 민트)
+  python3 covers/new_cover.py lecture "<폴더>/<파일명>.pdf" <sky|sunset> "<제목>" "<위 작은 줄>" "<부제>" "<아래 강조 줄>"   (특강 표지)
   python3 covers/new_cover.py concept-old ...   (예전 남색 표지)
   python3 covers/new_cover.py monthly "<폴더>/<파일명>.pdf" "<문구>"
 Paths are relative to covers/. Fonts/playwright come from the session scratchpad node_modules."""
@@ -36,6 +37,10 @@ elif kind == "homework":  # 과제장 표지 = v4 10번 '과제장 민트' (2026
     shutil.move(os.path.join(tmp, "10 과제장 민트.pdf"), out)
     shutil.rmtree(tmp)
     label = f"{l2} {l1}"
+elif kind == "lecture":  # 특강 표지 (하늘/노을 + 빛망울): theme(sky|sunset) 제목 위작은줄 부제 아래강조줄
+    theme, title, eyebrow, sub, foot = sys.argv[3:8]
+    subprocess.run(["python3", os.path.join(COV, "lecture", "make_lecture.py"), out, theme, title, eyebrow, sub, foot], check=True)
+    label = f"{foot} {title}"
 elif kind == "concept-old":  # 예전 남색 ALL AROUND KOREAN 표지
     l1, l2, tag = sys.argv[3:6]
     subprocess.run(["python3", os.path.join(COV, "make_cover.py"), out, l1, l2, tag], check=True, env=env)
