@@ -285,6 +285,7 @@ H8_LINKS = ["@kfonts/nanum-square-round/index.css", "@fontsource/ibm-plex-sans-k
 H8_PALS = {
     "lav": ("#A795D6", "#5E4E9E", "#F3E27A", "#4A3F73", "#F2EFF9", ("#E4DDF6", "#C7BBEB"), ("#A795D6", "#7E6BB8"), ("#8B79C6", "#5E4E9E")),
     "mint": ("#6CC3B0", "#2C7A72", "#FFE08A", "#2C5F59", "#EAF6F3", ("#DDF3EE", "#B5E3D8"), ("#6CC3B0", "#45A595"), ("#52AE9D", "#2C7A72")),
+    "sky": ("#7EB6E8", "#2F5F95", "#FFE08A", "#2B4A72", "#EEF5FC", ("#E1EEFB", "#BCD8F3"), ("#7EB6E8", "#5A99D6"), ("#6AA6DE", "#2F5F95")),
     "peach": ("#F2A07B", "#B0583A", "#FFE6A3", "#7A3A24", "#FCF1EB", ("#FDE7DB", "#F9CFB8"), ("#F2A07B", "#DE8460"), ("#E28C68", "#B0583A")),
 }
 
@@ -383,7 +384,7 @@ def h8(T, kind=None, pal=None):
 DESIGNS = [(1, "물결 자모", h1), (2, "망점 과목", h2), (3, "입체 글자", h3), (4, "물결 모노그램", h4), (5, "반복 위 그라데이션", h5),
            (6, "도형 국어", h6), (7, "물결 해와 세로쓰기", h7), (8, "자모 계단과 리본", h8),
            (9, "과제장 보라", lambda T: h8(T, "hw", "lav")), (10, "과제장 민트", lambda T: h8(T, "hw", "mint")),
-           (11, "과제장 살구", lambda T: h8(T, "hw", "peach"))]
+           (11, "과제장 살구", lambda T: h8(T, "hw", "peach")), (12, "과제장 하늘", lambda T: h8(T, "hw", "sky"))]
 
 
 def main():
