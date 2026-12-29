@@ -15,6 +15,8 @@ THEMES = {
     # sky stops (top→bottom), title gradient, accent, eyebrow, bokeh tints
     "sky": dict(sky=["#1C7FEA", "#3E9EF2", "#7CC4F6", "#BFE4FA", "#FFFFFF"], t1="#0F4FA8", t2="#2D8BE6", acc="#1D63C4",
                 eye="#2D8BE6", bokeh=["#FFFFFF", "#E6F6FF", "#FFF6D8", "#CDEBFF", "#B8F0F0"], rule=("#3E9EF2", "#BFE4FA")),
+    "leaf": dict(sky=["#5E9E2A", "#79AC38", "#A9C75A", "#DDEBB4", "#FFFFFF"], t1="#3F6E18", t2="#79AC38", acc="#4A7420",
+                 eye="#6E9E2E", bokeh=["#FFFFFF", "#F4FAE0", "#FFF6C8", "#E2F0B8", "#FFFBEA"], rule=("#79AC38", "#DDEBB4")),
     "sunset": dict(sky=["#FF6427", "#FF8A3A", "#FFB45C", "#FFE1B0", "#FFFFFF"], t1="#D9480F", t2="#F2751F", acc="#E2560F",
                    eye="#F2751F", bokeh=["#FFFFFF", "#FFF3D6", "#FFE3A3", "#FFD08A", "#FFF9EC"], rule=("#F2751F", "#FFE1B0")),
 }
@@ -40,7 +42,7 @@ def scene(theme, kind):
     for x, y, r in [(46, 40, 4.2), (150, 22, 3.2), (178, 58, 4.8), (108, 70, 2.6), (20, 112, 2.8), (122, 108, 2.4), (196, 128, 2.2)]:
         g.append(sparkle(x, y, r))
     # top-right motif
-    if kind == "sky":   # constellation shaped like a magnifying glass (reading closely)
+    if kind in ("sky", "leaf"):   # constellation shaped like a magnifying glass (reading closely)
         cx, cy, rr = 160, 84, 15
         pts = [(cx + rr * cos(a), cy + rr * sin(a)) for a in [i * 2 * pi / 7 - pi / 2 for i in range(7)]]
         h1 = (cx + rr * .72, cy + rr * .72)
