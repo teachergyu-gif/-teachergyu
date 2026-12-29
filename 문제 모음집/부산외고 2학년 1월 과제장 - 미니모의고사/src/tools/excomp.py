@@ -256,15 +256,21 @@ def retype(C, tr, l, text):
     if gap < sp * 0.85:
         gap = sp * 0.85
         sx = min(1.0, width / (sum(wl) + gap * (len(ws) - 1)))
+    # 줄 나눔 규칙: 양쪽 맞춤 줄의 남는 폭은 낱말 사이와 글자 사이에 나눔(낱말 사이가 보통의 1.6배를 넘을 때 글자 사이를 최대 0.35pt 벌림)
+    cs = 0.0
+    inner = sum(len(w) - 1 for w in ws)
+    if just and len(ws) > 1 and inner > 0 and gap > sp * 1.6:
+        cs = min(0.35, (gap - sp * 1.6) * (len(ws) - 1) / inner)
+        gap = (width - sum(wl) - cs * inner) / (len(ws) - 1)
     tw = fitz.TextWriter(C.page.rect, color=INK)
     cx = a[0]
     for w, ww in zip(ws, wl):
-        for ch in w:
-            f = _fnt(ch); tw.append((cx, bl), ch, font=f, fontsize=sz); cx += f.text_length(ch, sz)
+        for j, ch in enumerate(w):
+            f = _fnt(ch); tw.append((cx, bl), ch, font=f, fontsize=sz); cx += f.text_length(ch, sz) + (cs if j < len(w) - 1 else 0)
         cx += gap
     if sx < 1: tw.write_text(C.page, morph=(fitz.Point(a[0], bl), fitz.Matrix(sx, 1)))
     else: tw.write_text(C.page)
-    C.fixlog.append((C.pno(), l['t'], text, round(sx, 3), round(gap / sp, 2)))
+    C.fixlog.append((C.pno(), l['t'], text, round(sx, 3), round(gap / sp, 2), round(cs, 2)))
 
 def apply_fixes(C, tr, book, u, s, ya, yb):
     for i, t in u.get('fix', {}).items():
