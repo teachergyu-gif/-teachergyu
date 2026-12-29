@@ -29,6 +29,8 @@ THEMES = {
                  eye="#D99400", bokeh=["#FFFFFF", "#FFF7DD", "#FFFBEA", "#FFE9A8", "#FFFDF5"], rule=("#F5B82A", "#FDEFC4")),
     "rust": dict(sky=["#B04A1C", "#D2662C", "#F1A075", "#FFE5CD", "#FFFFFF"], t1="#9A3F16", t2="#D2662C", acc="#B04A1C",
                  eye="#C55620", bokeh=["#FFFFFF", "#FFEBD6", "#FEE8BF", "#F7B585", "#FFF6EC"], rule=("#C55620", "#FFE5CD")),
+    "deepblue": dict(sky=["#12305E", "#1D5796", "#2673BA", "#C9E4FA", "#FFFFFF"], t1="#12305E", t2="#2673BA", acc="#1D5796",
+                     eye="#2673BA", bokeh=["#FFFFFF", "#E3F0FC", "#FFF4D6", "#C9E4FA", "#F4F9FF"], rule=("#1D5796", "#C9E4FA")),
     "sunset": dict(sky=["#FF6427", "#FF8A3A", "#FFB45C", "#FFE1B0", "#FFFFFF"], t1="#D9480F", t2="#F2751F", acc="#E2560F",
                    eye="#F2751F", bokeh=["#FFFFFF", "#FFF3D6", "#FFE3A3", "#FFD08A", "#FFF9EC"], rule=("#F2751F", "#FFE1B0")),
 }
