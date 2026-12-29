@@ -17,6 +17,16 @@ THEMES = {
                 eye="#2D8BE6", bokeh=["#FFFFFF", "#E6F6FF", "#FFF6D8", "#CDEBFF", "#B8F0F0"], rule=("#3E9EF2", "#BFE4FA")),
     "leaf": dict(sky=["#5E9E2A", "#79AC38", "#A9C75A", "#DDEBB4", "#FFFFFF"], t1="#3F6E18", t2="#79AC38", acc="#4A7420",
                  eye="#6E9E2E", bokeh=["#FFFFFF", "#F4FAE0", "#FFF6C8", "#E2F0B8", "#FFFBEA"], rule=("#79AC38", "#DDEBB4")),
+    "mint": dict(sky=["#0F9E92", "#2BB8A8", "#7FD8C8", "#CFF1EA", "#FFFFFF"], t1="#0B6F67", t2="#1FAE9E", acc="#0E8277",
+                 eye="#1FAE9E", bokeh=["#FFFFFF", "#E4FBF6", "#FFF6D8", "#C8F2E8", "#F0FFFB"], rule=("#2BB8A8", "#CFF1EA")),
+    "violet": dict(sky=["#5B3FC4", "#7B5FE0", "#A894F0", "#DCD3FA", "#FFFFFF"], t1="#4B32A8", t2="#8A6FE8", acc="#5A3FC0",
+                   eye="#7B5FE0", bokeh=["#FFFFFF", "#EEE8FF", "#FFF2DC", "#E0D6FF", "#FFF8FF"], rule=("#7B5FE0", "#DCD3FA")),
+    "pink": dict(sky=["#E8508C", "#F27BA6", "#F8AFC8", "#FCE0EA", "#FFFFFF"], t1="#C23270", t2="#EE6A9A", acc="#D23F7C",
+                 eye="#EE6A9A", bokeh=["#FFFFFF", "#FFEAF2", "#FFF4DC", "#FFD6E5", "#FFF8FB"], rule=("#F27BA6", "#FCE0EA")),
+    "navy": dict(sky=["#0E1D4A", "#22397A", "#5B79C4", "#C5D2EE", "#FFFFFF"], t1="#1B2F6B", t2="#4A6CC0", acc="#22397A",
+                 eye="#4A6CC0", bokeh=["#FFFFFF", "#E3EAFF", "#FFF1C8", "#C9D6FF", "#F5F8FF"], rule=("#22397A", "#C5D2EE")),
+    "gold": dict(sky=["#E89B00", "#F5B82A", "#F9D372", "#FDEFC4", "#FFFFFF"], t1="#A86E00", t2="#E2A000", acc="#B87A00",
+                 eye="#D99400", bokeh=["#FFFFFF", "#FFF7DD", "#FFFBEA", "#FFE9A8", "#FFFDF5"], rule=("#F5B82A", "#FDEFC4")),
     "sunset": dict(sky=["#FF6427", "#FF8A3A", "#FFB45C", "#FFE1B0", "#FFFFFF"], t1="#D9480F", t2="#F2751F", acc="#E2560F",
                    eye="#F2751F", bokeh=["#FFFFFF", "#FFF3D6", "#FFE3A3", "#FFD08A", "#FFF9EC"], rule=("#F2751F", "#FFE1B0")),
 }
@@ -42,7 +52,7 @@ def scene(theme, kind):
     for x, y, r in [(46, 40, 4.2), (150, 22, 3.2), (178, 58, 4.8), (108, 70, 2.6), (20, 112, 2.8), (122, 108, 2.4), (196, 128, 2.2)]:
         g.append(sparkle(x, y, r))
     # top-right motif
-    if kind in ("sky", "leaf"):   # constellation shaped like a magnifying glass (reading closely)
+    if kind not in ("sunset", "violet", "navy"):   # constellation shaped like a magnifying glass (reading closely)
         cx, cy, rr = 160, 84, 15
         pts = [(cx + rr * cos(a), cy + rr * sin(a)) for a in [i * 2 * pi / 7 - pi / 2 for i in range(7)]]
         h1 = (cx + rr * .72, cy + rr * .72)
