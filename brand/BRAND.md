@@ -32,7 +32,7 @@
 
 ## 표지 종류 (이재규T 지정)
 - **'개념 표지'** = 개념 교재·분석서용. **'자모 계단과 리본' 디자인으로 통일**(2026-12 이재규T 지정): 흰 바탕, 연보라 `#A795D6`·진보라 `#5E4E9E`·노랑 `#F3E27A`, 'ㄱㅜㄱㅇㅓ' 큐브 계단 + 점선 + 종이비행기, 오른쪽 연보라 세로 리본. 제목은 두 줄(마지막 낱말만 굵게)+과목 배지+학교 학년.
-  - 만들기: `python3 covers/new_cover.py concept "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"` (원본 코드 `covers/v4/make_v4.py`의 8번)
+  - 만들기: `python3 covers/new_cover.py concept "<폴더>/<파일명>.pdf" "<제목>" "<학교 학년>" "<과목>"` (원본 코드 `covers/v4/make_v4.py`의 8번). 제목이 길면 `|`로 줄 나눌 자리를 정해 두 줄 길이를 맞춘다(예: "기초 문학 문법|특강 교재"). 기본은 마지막 낱말만 아랫줄로 가서 아랫줄이 너무 짧아질 수 있다.
   - 이 표지는 학원 남색·베이지 제약의 예외(색 자유, 바탕은 흰색).
   - 교재 색감에 맞출 때는 색만 바꾼다: `COVER_PAL=<lav|leaf|mint|sky|peach> python3 covers/new_cover.py concept ...` (leaf = 연두 `#8DB548`·진초록 `#4A7420`, 고3 화법과 언어 개념서에 사용).
   - 글꼴: **나눔스퀘어라운드**(제목 윗줄 Light, 아랫줄 ExtraBold, 나머지 글씨 Regular/Bold). 새 세션에서는 scratchpad에 `npm i @kfonts/nanum-square-round` 필요.
