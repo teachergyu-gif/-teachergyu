@@ -285,6 +285,7 @@ H8_LINKS = ["@kfonts/nanum-square-round/index.css", "@fontsource/ibm-plex-sans-k
 H8_PALS = {
     "lav": ("#A795D6", "#5E4E9E", "#F3E27A", "#4A3F73", "#F2EFF9", ("#E4DDF6", "#C7BBEB"), ("#A795D6", "#7E6BB8"), ("#8B79C6", "#5E4E9E")),
     "mint": ("#6CC3B0", "#2C7A72", "#FFE08A", "#2C5F59", "#EAF6F3", ("#DDF3EE", "#B5E3D8"), ("#6CC3B0", "#45A595"), ("#52AE9D", "#2C7A72")),
+    "leaf": ("#8DB548", "#4A7420", "#F4E67E", "#3E5E17", "#F2F7E8", ("#EEF5DC", "#D3E6AA"), ("#94BB4E", "#72A032"), ("#79AC38", "#4A7420")),
     "sky": ("#7EB6E8", "#2F5F95", "#FFE08A", "#2B4A72", "#EEF5FC", ("#E1EEFB", "#BCD8F3"), ("#7EB6E8", "#5A99D6"), ("#6AA6DE", "#2F5F95")),
     "peach": ("#F2A07B", "#B0583A", "#FFE6A3", "#7A3A24", "#FCF1EB", ("#FDE7DB", "#F9CFB8"), ("#F2A07B", "#DE8460"), ("#E28C68", "#B0583A")),
 }
