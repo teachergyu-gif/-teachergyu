@@ -354,7 +354,7 @@ def h8(T, kind=None, pal=None):
 <polygon points="{x0},{y0 + s} {x0 - 40},{y0 + s + 22} {x0 + 30},{y0 + s + 36} {x0 + .87 * s * n + .87 * s},{y0 + s - .5 * s * (n - 1)}" fill="{deep}" opacity=".18" filter="url(#bl)"/>
 {"".join(cols)}{homework_desk(lav, deep, yel) if kind == "hw" else ""}<polyline points="{trail}" fill="none" stroke="{deep}" stroke-width=".55" stroke-dasharray="1.2 2" stroke-linecap="round"/>
 {end_mark}</svg>"""
-    a, b = split_title(T["title"])
+    a, b = split_title(T["title"]) if "|" not in T["title"] else [x.strip() for x in T["title"].split("|", 1)]  # "|" = 줄 나눌 자리
     ex = os.environ.get("COVER_EXTRA", "")  # e.g. "1권|2017년 3월 ~ 2019년 6월"
     extra = ""
     if ex:
@@ -367,7 +367,7 @@ def h8(T, kind=None, pal=None):
 .vt b{{background:{yel};color:{yel_ink};padding:1.2mm .6mm;font-weight:700}}
 .vt span{{letter-spacing:.32em;margin-top:8mm;display:inline-block}}
 .cap{{position:absolute;left:20mm;top:22mm;font:700 9pt '{body_f}';color:{deep}}} .cap span{{font-weight:300}}
-.tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(T['title'], 54, 6)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
+.tb{{position:absolute;left:20mm;top:32mm;width:160mm;font:{lw} {fit(max(a, b, key=len), 54, 7)}pt/1.14 '{lf}';color:{deep};letter-spacing:-.02em;word-break:keep-all}}
 .tb div+div{{padding-left:22mm}} .tb b{{font:{bw} 1em '{bf}';color:{lav}}}
 .badge{{display:inline-block;vertical-align:middle;margin-left:5mm;letter-spacing:.02em;white-space:nowrap;{BADGES[os.environ.get('COVER_BADGE', 'solid')]}}}
 .sub{{margin:5mm 0 0 22mm;font:400 14pt '{body_f}';color:{deep};letter-spacing:.06em}}
