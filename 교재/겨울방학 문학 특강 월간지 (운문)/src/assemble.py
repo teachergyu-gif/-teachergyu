@@ -1,6 +1,6 @@
 import pymupdf as fitz
 F = fitz.Font(fontfile='/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf')
-body = fitz.open('out/q.pdf'); body.insert_pdf(fitz.open('out/a.pdf'))
+body = fitz.open('out/q_fix.pdf'); body.insert_pdf(fitz.open('out/a.pdf'))
 assert len(body) % 2 == 1, len(body)
 N = len(body)
 for i, p in enumerate(body):
