@@ -33,6 +33,8 @@ THEMES = {
                      eye="#2673BA", bokeh=["#FFFFFF", "#E3F0FC", "#FFF4D6", "#C9E4FA", "#F4F9FF"], rule=("#1D5796", "#C9E4FA")),
     "mintlight": dict(sky=["#5CC7BB", "#7DD4C9", "#B0E7DE", "#E2F6F2", "#FFFFFF"], t1="#0B6F67", t2="#1FAE9E", acc="#0E8277",
                       eye="#1FAE9E", bokeh=["#FFFFFF", "#EAFBF8", "#FFF8E2", "#D6F4EE", "#F4FFFC"], rule=("#5CC7BB", "#E2F6F2")),
+    "deepbluelight": dict(sky=["#3E64A3", "#4F82C4", "#7FA9DD", "#D6E8F8", "#FFFFFF"], t1="#12305E", t2="#2673BA", acc="#1D5796",
+                          eye="#2673BA", bokeh=["#FFFFFF", "#E8F2FC", "#FFF6DE", "#D3E6F8", "#F6FAFF"], rule=("#4F82C4", "#D6E8F8")),
     "sunset": dict(sky=["#FF6427", "#FF8A3A", "#FFB45C", "#FFE1B0", "#FFFFFF"], t1="#D9480F", t2="#F2751F", acc="#E2560F",
                    eye="#F2751F", bokeh=["#FFFFFF", "#FFF3D6", "#FFE3A3", "#FFD08A", "#FFF9EC"], rule=("#F2751F", "#FFE1B0")),
 }
